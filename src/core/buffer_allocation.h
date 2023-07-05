@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016-2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2016-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -17,7 +17,6 @@
  */
 #pragma once
 
-#include <hardware/hardware.h>
 #include "buffer.h"
 #include "core/buffer_descriptor.h"
 #include "usages.h"

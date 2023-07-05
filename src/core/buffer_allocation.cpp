@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016-2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2016-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -133,9 +133,9 @@ static rect_t get_afbc_sb_size(AllocBaseType alloc_base_type)
  *
  * See alloc_type_t for more information.
  */
-static rect_t get_afbc_sb_size(alloc_type_t alloc_type, const uint8_t plane)
+static rect_t get_afbc_sb_size(alloc_type_t alloc_type, const format_info_t &format, uint8_t plane)
 {
-	if (plane > 0 && alloc_type.is_afbc() && alloc_type.is_multi_plane)
+	if (plane > 0 && alloc_type.is_afbc() && alloc_type.is_multi_plane && format.is_yuv)
 	{
 		return get_afbc_sb_size(AllocBaseType::AFBC_EXTRAWIDEBLK);
 	}
@@ -255,7 +255,7 @@ std::optional<alloc_type_t> get_alloc_type(const internal_format_t format, const
 		{
 			alloc_type.is_tiled = true;
 
-			if (format_info->npln > 1 && !format.get_afbc_64x4())
+			if (format_info->npln > 1 && !format.get_afbc_64x4() && format_info->is_yuv)
 			{
 				MALI_GRALLOC_LOGW("Extra-wide AFBC must be signalled for multi-plane formats. "
 				                  "Falling back to single plane AFBC.");
@@ -269,12 +269,12 @@ std::optional<alloc_type_t> get_alloc_type(const internal_format_t format, const
 		}
 		else
 		{
-			if (format_info->npln > 1)
+			if (format_info->is_yuv && format_info->npln > 1)
 			{
-				MALI_GRALLOC_LOGW("Multi-plane AFBC is not supported without tiling. "
+				MALI_GRALLOC_LOGW("Multi-plane AFBC for YUV is not supported without tiling. "
 				                  "Falling back to single plane AFBC.");
+				alloc_type.is_multi_plane = false;
 			}
-			alloc_type.is_multi_plane = false;
 		}
 
 		if (format.get_afbc_64x4() && !alloc_type.is_tiled)
@@ -448,10 +448,10 @@ static int max(int a, int b, int c, int d)
  * NOTE: pixel stride, where defined for format, is
  * incorporated into allocation dimensions.
  */
-static void get_pixel_w_h(uint32_t *const width, uint32_t *const height, const format_info_t format,
+static void get_pixel_w_h(uint32_t *const width, uint32_t *const height, const format_info_t &format,
                           const alloc_type_t alloc_type, const uint8_t plane, bool has_cpu_usage)
 {
-	const rect_t sb = get_afbc_sb_size(alloc_type, plane);
+	const rect_t sb = get_afbc_sb_size(alloc_type, format, plane);
 
 	/*
 	 * Round-up plane dimensions, to multiple of:
@@ -464,7 +464,7 @@ static void get_pixel_w_h(uint32_t *const width, uint32_t *const height, const f
 	/*
 	 * Sub-sample (sub-sampled) planes.
 	 */
-	if (plane > 0)
+	if (plane > 0 && format.is_yuv)
 	{
 		*width /= format.hsub;
 		*height /= format.vsub;
@@ -630,16 +630,16 @@ static void update_yv12_stride(int8_t plane, uint32_t luma_stride, uint32_t stri
  * @param plane_info      [out]   Array of calculated information for each plane. Includes
  *                                offset, byte stride and allocation width and height.
  */
-static void calc_allocation_size(const int width,
-                                 const int height,
-                                 const alloc_type_t alloc_type,
-                                 const format_info_t format,
-								 const uint64_t usage,
+static void calc_allocation_size(const int width, 
+				 const int height,
+				 const alloc_type_t alloc_type,
+				 const format_info_t format,
+				 const uint64_t usage,
 				 const bool is_stride_specified,
 				 const uint64_t usage_flag_for_stride_alignment,
-                                 int * const pixel_stride,
-                                 size_t * const size,
-                                 plane_layout &plane_info)
+				 int *const pixel_stride, 
+				 size_t *const size,
+				 plane_layout &plane_info)
 {
 	plane_info[0].offset = 0;
 
@@ -716,7 +716,8 @@ static void calc_allocation_size(const int width,
 		else
 		{
 			assert((plane_info[plane].alloc_width * format.bpp[plane]) % 8 == 0);
-			plane_info[plane].byte_stride = (plane_info[plane].alloc_width * format.bpp[plane]) / 8;
+			plane_info[plane].byte_stride =
+			    static_cast<uint32_t>((static_cast<uint64_t>(plane_info[plane].alloc_width) * format.bpp[plane]) / 8);
 
 			/*
 			 * Align byte stride (uncompressed allocations only).
@@ -883,7 +884,7 @@ static void calc_allocation_size(const int width,
 		int body_size = 0;
 		if (alloc_type.is_afbc())
 		{
-			const rect_t sb = get_afbc_sb_size(alloc_type, plane);
+			const rect_t sb = get_afbc_sb_size(alloc_type, format, plane);
 			const int sb_bytes = GRALLOC_ALIGN((format.bpp_afbc[plane] * sb.width * sb.height) / 8, 128);
 			body_size = sb_num * sb_bytes;
 
@@ -966,7 +967,7 @@ static void calc_allocation_size(const int width,
 		MALI_GRALLOC_LOGV("Header size: %d", header_size);
 
 		/*
-		 * Set offset for separate chroma planes.
+		 * Set offset for separate planes.
 		 */
 		if (plane > 0)
 		{
@@ -1008,6 +1009,14 @@ static bool validate_format(const format_info_t *const format, const alloc_type_
 		{
 			MALI_GRALLOC_LOGE("ERROR: Format (%" PRIx32 ", num planes: %u) is incompatible with %s-plane AFBC request",
 			                  format->id, format->npln, (alloc_type.is_multi_plane) ? "multi" : "single");
+			return false;
+		}
+		/* Enforce consistency between AFBC allocation type and plane count.
+		 */
+		else if ((format->npln == 1 && (alloc_type.primary_type == AllocBaseType::AFBC_EXTRAWIDEBLK)))
+		{
+			MALI_GRALLOC_LOGE("ERROR: Format (%" PRIx32 ", num planes: %u) is incompatible with AFBC request type: %d",
+			                  format->id, format->npln, alloc_type.primary_type);
 			return false;
 		}
 	}
@@ -1231,7 +1240,6 @@ unique_private_handle mali_gralloc_buffer_allocate(buffer_descriptor_t *descript
 		MALI_GRALLOC_LOGE("buffer allocation failed: %s", strerror(-err));
 		return nullptr;
 	}
-
 	auto handle = allocator_allocate(descriptor);
 	if (handle == nullptr)
 	{

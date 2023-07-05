@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited. All rights reserved.
+ * Copyright (C) 2022-2023 Arm Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -19,6 +19,7 @@
 #include <vector>
 #include <BufferAllocator/BufferAllocator.h>
 #include <android-base/unique_fd.h>
+#include <algorithm>
 
 #include <log/log.h>
 #include <cutils/properties.h>
@@ -61,30 +62,27 @@ struct custom_heap
 	{
 		const char *name;
 		int flags;
-	}
-	ion_fallback;
+	} ion_fallback;
 };
 
 const custom_heap physically_contiguous_heap =
 {
 	DMABUF_CMA,
 	{
-		"linux,cma",
-		0,
+	    "linux,cma",
+	    0,
 	},
 };
 
-const custom_heap protected_memory_heap =
-{
+const custom_heap protected_memory_heap = {
 	"protected",
 	{
-		"ion_protected_heap",
-		0,
+	    "ion_protected_heap",
+	    0,
 	},
 };
 
-const custom_heap custom_heaps[] =
-{
+const custom_heap custom_heaps[] = {
 #if 0
 	physically_contiguous_heap,
 	protected_memory_heap,
@@ -160,8 +158,7 @@ static BufferAllocator *get_global_buffer_allocator()
 				allocator.MapNameToIonHeap(heap.name, heap.ion_fallback.name, heap.ion_fallback.flags);
 			}
 		}
-	}
-	instance;
+	} instance;
 
 	return &instance.allocator;
 }
@@ -224,18 +221,16 @@ unique_private_handle allocator_allocate(const buffer_descriptor_t *descriptor)
 	uint64_t usage = descriptor->consumer_usage | descriptor->producer_usage;
 	auto heap = pick_dma_buf_heap(usage);
 	auto heap_name = get_dma_buf_heap_name(heap);
-	android::base::unique_fd fd{allocator->Alloc(heap_name, descriptor->size)};
+	android::base::unique_fd fd{ allocator->Alloc(heap_name, descriptor->size) };
 	if (fd < 0)
 	{
 		MALI_GRALLOC_LOGE("libdmabufheap allocation failed for %s heap", heap_name);
 		return nullptr;
 	}
 
-	return make_private_handle(
-	    descriptor->size,
-	    descriptor->consumer_usage, descriptor->producer_usage, std::move(fd), descriptor->hal_format,
-	    descriptor->alloc_format, descriptor->width, descriptor->height, descriptor->layer_count,
-	    descriptor->plane_info, descriptor->pixel_stride);
+	return make_private_handle(descriptor->size, descriptor->consumer_usage, descriptor->producer_usage, std::move(fd),
+	                           descriptor->hal_format, descriptor->alloc_format, descriptor->width, descriptor->height,
+	                           descriptor->layer_count, descriptor->plane_info, descriptor->pixel_stride);
 }
 
 static SyncType make_sync_type(bool read, bool write)
@@ -288,7 +283,7 @@ int allocator_map(imported_handle *handle)
 	int protection = PROT_READ | PROT_WRITE, flags = MAP_SHARED;
 	off_t page_offset = 0;
 	void *mapping = mmap(hint, handle->size, protection, flags, handle->share_fd, page_offset);
-	if (MAP_FAILED  == mapping)
+	if (MAP_FAILED == mapping)
 	{
 		MALI_GRALLOC_LOGE("mmap(share_fd = %d) failed: %s", handle->share_fd, strerror(errno));
 		return -errno;
@@ -310,6 +305,21 @@ void allocator_unmap(imported_handle *handle)
 	handle->base = nullptr;
 	handle->cpu_write = false;
 	handle->lock_count = 0;
+}
+
+static bool allocator_has_protected_heap(uint64_t usage)
+{
+	auto allocator = get_global_buffer_allocator();
+	auto protected_heap = pick_dma_buf_heap(usage);
+	auto protected_heap_name = get_dma_buf_heap_name(protected_heap);
+	auto heap_list = allocator->GetDmabufHeapList();
+	return std::find(heap_list.begin(), heap_list.end(), std::string(protected_heap_name)) != heap_list.end();
+}
+
+bool allocator_supports_protected_memory(uint64_t usage)
+{
+	static auto protected_heap_supported = allocator_has_protected_heap(usage);
+	return protected_heap_supported;
 }
 
 void allocator_close()

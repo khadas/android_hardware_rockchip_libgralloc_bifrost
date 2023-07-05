@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited. All rights reserved.
+ * Copyright (C) 2022-2023 Arm Limited. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,13 +16,38 @@
 
 #include "internal_format.h"
 #include "format_info.h"
+#include "usages.h"
+#include "format_selection.h"
 
 internal_format_t internal_format_t::from_private(mali_gralloc_android_format private_format)
 {
-	/* Clean the sentinel bit as it has no purpose after this point. */
+	/* Clean the sentinel bit as it has no purpose after this point. As well clean the data type bit*/
 	auto fmt = (static_cast<mali_gralloc_internal_format>(private_format) &
 	            ~static_cast<mali_gralloc_internal_format>(MALI_GRALLOC_INTFMT_SENTINEL));
-	return internal_format_t(fmt);
+
+	mali_gralloc_format_data_type data_type;
+
+	switch (mali_gralloc_format_get_base(private_format))
+	{
+	case MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8:
+	case MALI_GRALLOC_FORMAT_INTERNAL_BLOB:
+	case MALI_GRALLOC_FORMAT_INTERNAL_RG16:
+	case MALI_GRALLOC_FORMAT_INTERNAL_RAW16:
+		/*According to the requirements these formats are considerate as UINT */
+		data_type = mali_gralloc_format_data_type::UINT;
+		break;
+	case MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616:
+		/* According to the requiremnts HAL_PIXEL_FORMAT_XXX_FP which is mapped to the internal format is
+		uncondintionally set to SFLOAT */
+		data_type = mali_gralloc_format_data_type::SFLOAT;
+		break;
+	default:
+		/*According to the requirements the default datatype is UNORM */
+		data_type = mali_gralloc_format_data_type::UNORM;
+		break;
+	}
+
+	return internal_format_t(fmt, data_type);
 }
 
 mali_gralloc_android_format internal_format_t::get_base() const

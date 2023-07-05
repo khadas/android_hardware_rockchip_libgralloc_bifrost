@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020, 2022 Arm Limited.
+ * Copyright (C) 2020, 2022-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,11 +26,10 @@ soong_config_module_type {
 }
 
 gralloc_rockchip_soong_gen_defaults {
-    name: "arm_gralloc_version_defaults",
+    name: "arm_gralloc_allocator_version_defaults",
     soong_config_variables: {
         aidl: {
             cflags: [
-                "-DGRALLOC_MAPPER_VERSION_MAJOR=4",
                 "-DGRALLOC_ALLOCATOR_HIDL_VERSION_MAJOR=0",
                 "-DGRALLOC_ALLOCATOR_AIDL_VERSION=1",
             ],
@@ -40,7 +39,6 @@ gralloc_rockchip_soong_gen_defaults {
             ],
             conditions_default: {
                 cflags: [
-                    "-DGRALLOC_MAPPER_VERSION_MAJOR=4",
                     "-DGRALLOC_ALLOCATOR_HIDL_VERSION_MAJOR=4",
                     "-DGRALLOC_ALLOCATOR_AIDL_VERSION=0",
                 ],
@@ -53,27 +51,67 @@ gralloc_rockchip_soong_gen_defaults {
 }
 
 cc_defaults {
-	name: "arm_gralloc_common_defaults",
-	defaults: ["arm_gralloc_build_defaults"],
-	shared_libs: ["libbase"],
-	cflags: [
-		"-DGRALLOC_USE_PRIVATE_FORMATS=1",
-	],
+    name: "arm_gralloc_common_defaults",
+    defaults: ["arm_gralloc_build_defaults"],
+    shared_libs: ["libbase"],
+    cflags: [
+        "-DGRALLOC_USE_PRIVATE_FORMATS=1",
+    ],
+}
+
+cc_defaults {
+    name: "arm_gralloc_version_defaults",
+    defaults: [
+        "arm_gralloc_platform_flags",
+        "arm_gralloc_mapper_version_defaults",
+        "arm_gralloc_allocator_version_defaults",
+    ],
 }
 
 cc_library_headers {
-	name: "libgralloc_headers",
-	vendor: true,
-	host_supported: true,
-	export_include_dirs: [
-		".",
-		"./include",
-	],
-	header_libs: [
-		"libsystem_headers",
-		"libbase_headers",
-	],
-	export_header_lib_headers: [
-		"libsystem_headers",
-	],
+    name: "arm_gralloc_headers",
+    vendor: true,
+    host_supported: true,
+    export_include_dirs: [
+        "./include",
+        "./idl_common/gralloc_shared/include",
+    ],
+    header_libs: [
+        "libsystem_headers",
+        "libbase_headers",
+    ],
+    export_header_lib_headers: [
+        "libsystem_headers",
+    ],
+}
+
+cc_defaults {
+    name: "arm_gralloc_headers_defaults",
+    header_libs: [
+        "arm_gralloc_headers",
+        "libhardware_rockchip_headers",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.common@1.2",
+        "liblog",
+    ],
+}
+
+cc_library_headers {
+    name: "arm_gralloc_internal_headers",
+    vendor: true,
+    host_supported: true,
+    export_include_dirs: [
+        ".",
+    ],
+}
+
+cc_defaults {
+    name: "arm_gralloc_internal_headers_defaults",
+    header_libs: [
+        "arm_gralloc_internal_headers",
+    ],
+    shared_libs: [
+        "liblog",
+    ]
 }

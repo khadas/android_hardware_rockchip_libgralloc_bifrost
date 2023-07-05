@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016-2020, 2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2016-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -96,6 +96,11 @@ static consumers_t get_consumers(uint64_t usage)
 		if (usage & (GRALLOC_USAGE_HW_TEXTURE | GRALLOC_USAGE_GPU_DATA_BUFFER))
 		{
 			consumers.add(MALI_GRALLOC_IP_GPU);
+		}
+
+		if (usage & (GRALLOC_USAGE_HW_CAMERA_READ | GRALLOC_USAGE_SENSOR_DIRECT_DATA))
+		{
+			consumers.add(MALI_GRALLOC_IP_CAM);
 		}
 	}
 
@@ -273,8 +278,8 @@ void mali_gralloc_adjust_dimensions(const internal_format_t alloc_format, const 
 	}
 
 	MALI_GRALLOC_LOG(INFO) << __FUNCTION__ << ": alloc_format=" << alloc_format << " usage=" << std::showbase
-	                          << std::hex << usage << std::dec << " alloc_width=" << *width
-	                          << ", alloc_height=" << *height;
+	                       << std::hex << usage << std::dec << " alloc_width=" << *width
+	                       << ", alloc_height=" << *height;
 }
 
 /*
@@ -416,9 +421,51 @@ bool is_base_format_used_by_rk_video(const uint32_t base_format)
  */
 static inline bool is_afbc_multiplane_supported(const producers_t producers, const consumers_t consumers)
 {
-	return ip_t::support(producers, consumers, feature_t::AFBC_16X16) &&
-	       ip_t::support(producers, consumers, feature_t::AFBC_TILED_HEADERS) &&
-	       ip_t::support(producers, consumers, feature_t::AFBC_64X4) && producers.empty();
+	return ip_t::support(producers, consumers, feature_t::AFBC_TILED_HEADERS) &&
+	       ip_t::support(producers, consumers, feature_t::AFBC_64X4);
+}
+
+/*
+ * Determines whether the format is 16 bits wide to
+ * verify if it can be processed on the device.
+ *
+ * @param fmt_info       [in]    the format attributes .
+ *
+ * @return true, The format is 16 bits wide (at least one component is 16 bits)
+ *         false, otherwise
+ */
+static bool is_format_afbc_16_bits(const format_info_t &fmt_info)
+{
+	for (int i = 0; i < fmt_info.npln; i++)
+	{
+		if (fmt_info.bpp_afbc[i] / fmt_info.ncmp[i] >= 16)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * @brief Given a HAL format, select the internal Gralloc format according to usage.
+ *
+ * @param req_format      [in]    HAL/internal format.
+ * @param usage           [in]    provided usage.
+ * @param descriptor_flags[in]    Descriptor flags.
+ *
+ * @return internal format corresponding to the Android HAL format (with specific alignment according to the usage).
+ */
+static uint32_t get_internal_format_with_usage(uint32_t req_format, uint64_t usage, uint32_t descriptor_flags)
+{
+	if ((descriptor_flags & HW_IMP_CAM_USAGE) == HW_IMP_CAM_USAGE)
+	{
+		if ((HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED == req_format) &&
+		    (usage & (GRALLOC_USAGE_HW_CAMERA_WRITE | GRALLOC_USAGE_SENSOR_DIRECT_DATA | GRALLOC_USAGE_HW_CAMERA_READ)))
+		{
+			return MALI_GRALLOC_FORMAT_INTERNAL_RG16;
+		}
+	}
+	return get_internal_format(req_format);
 }
 
 /*
@@ -452,12 +499,6 @@ static format_support_flags is_format_supported(const format_info_t &fmt_info,
 			f_flags &= ~F_AFBC;
 		}
 
-		/* Check that multi-plane format supported by producers/consumers. */
-		if (fmt_info.npln > 1 && !is_afbc_multiplane_supported(producers, consumers))
-		{
-			f_flags &= ~F_AFBC;
-		}
-
 		/* Apply some additional restrictions from producers and consumers */
 		/* Some modifiers affect base format support */
 		if (fmt_info.is_yuv && !ip_t::support(producers, consumers, feature_t::AFBC_YUV))
@@ -471,6 +512,12 @@ static format_support_flags is_format_supported(const format_info_t &fmt_info,
 			{
 				f_flags &= ~F_AFBC;
 			}
+		}
+
+		if (fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_Y210 &&
+		    !ip_t::support(producers, consumers, feature_t::AFBC_FORMAT_Y210))
+		{
+			f_flags &= ~F_AFBC;
 		}
 	}
 	if (f_flags & F_AFRC)
@@ -513,6 +560,17 @@ static format_support_flags is_format_supported(const format_info_t &fmt_info,
 			{
 				f_flags = F_LIN;
 			}
+		}
+		else if (fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010 &&
+		         !ip_t::support(producers, consumers, feature_t::FORMAT_R10G10B10A10))
+		{
+			f_flags = F_NONE;
+		}
+		else if ((fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RAW16 ||
+		          fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RG16) &&
+		         !ip_t::support(producers, consumers, feature_t::FORMAT_RGB16))
+		{
+			f_flags = F_NONE;
 		}
 	}
 
@@ -620,20 +678,52 @@ static internal_format_t validate_afbc_format(internal_format_t alloc_format, co
 }
 
 /*
+ * Calculates the data type which Gralloc uses internally per format and usage.
+ *
+ * @param fmt_info         [in]    Information for the base format for which to deduce support.
+ *
+ * @return mali_gralloc_format_data_type value.
+ */
+static mali_gralloc_format_data_type calc_format_data_type(const format_info_t &fmt_info)
+
+{
+	mali_gralloc_format_data_type data_type = {};
+	switch (fmt_info.id)
+	{
+	case MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8:
+	case MALI_GRALLOC_FORMAT_INTERNAL_BLOB:
+	case MALI_GRALLOC_FORMAT_INTERNAL_RG16:
+	case MALI_GRALLOC_FORMAT_INTERNAL_RAW16:
+		data_type = mali_gralloc_format_data_type::UINT;
+		break;
+	case MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616:
+		data_type = mali_gralloc_format_data_type::SFLOAT;
+		break;
+		data_type = mali_gralloc_format_data_type::UINT;
+		break;
+	default:
+		data_type = mali_gralloc_format_data_type::UNORM;
+		break;
+	}
+
+	return data_type;
+}
+
+/*
  * Derives a valid AFRC format (via modifiers) for all producers and consumers.
  *
- * @param format     [in]    Descriptor for base format.
- * @param usage      [in]    Buffer usage.
- * @param producers  [in]    Buffer producer capabilities (intersection).
- * @param consumers  [in]    Buffer consumer capabilities (intersection).
+ * @param format           [in]    Descriptor for base format.
+ * @param usage            [in]    Buffer usage.
+ * @param producers        [in]    Buffer producer capabilities (intersection).
+ * @param consumers        [in]    Buffer consumer capabilities (intersection).
  *
  * @return valid AFRC format, where modifiers are enabled (supported/preferred);
  *         base format without modifers, otherwise
  */
-static internal_format_t get_afrc_format(const format_info_t &format, const uint64_t usage, const producers_t producers,
+static internal_format_t get_afrc_format(const format_info_t &format, uint64_t usage, const producers_t producers,
                                          const consumers_t consumers)
 {
-	auto base_format = internal_format_t::from_android(format.id);
+	auto base_format = internal_format_t::from_android(format.id, calc_format_data_type(format));
 	auto alloc_format = base_format;
 
 	if (ip_t::support(producers, consumers, feature_t::AFRC_ROT_LAYOUT))
@@ -698,18 +788,18 @@ static internal_format_t get_afrc_format(const format_info_t &format, const uint
  * desirable) for the IP usage. Some format modifier combinations are not
  * compatible. See MALI_GRALLOC_INTFMT_* modifiers for more information.
  *
- * @param format     [in]    Descriptor for base format.
- * @param usage      [in]    Buffer usage.
- * @param producer   [in]    Buffer producers (write).
- * @param consumer   [in]    Buffer consumers (read).
+ * @param format           [in]    Descriptor for base format.
+ * @param usage            [in]    Buffer usage.
+ * @param producer         [in]    Buffer producers (write).
+ * @param consumer         [in]    Buffer consumers (read).
  *
  * @return valid AFBC format, where modifiers are enabled (supported/preferred);
  *         base format without modifers, otherwise
  */
-static internal_format_t get_afbc_format(const format_info_t &format, const uint64_t usage, const producers_t producers,
+static internal_format_t get_afbc_format(const format_info_t &format, uint64_t usage, const producers_t producers,
                                          const consumers_t consumers)
 {
-	const auto base_format = internal_format_t::from_android(format.id);
+	const auto base_format = internal_format_t::from_android(format.id, calc_format_data_type(format));
 
 	if (format.is_yuv)
 	{
@@ -756,6 +846,11 @@ static internal_format_t get_afbc_format(const format_info_t &format, const uint
 		if (gralloc_usage_is_frontbuffer(usage) && ip_t::support(producers, consumers, feature_t::AFBC_DOUBLE_BODY))
 		{
 			alloc_format.set_afbc_double_body();
+		}
+
+		if (format.npln > 1 && is_afbc_multiplane_supported(producers, consumers) && format.is_yuv)
+		{
+			alloc_format.set_afbc_64x4();
 		}
 	}
 
@@ -824,17 +919,19 @@ struct fmt_props_t
 /**
  * @brief Obtains support flags and modifiers for base format.
  *
- * @param fmt_info       [in]    Information for the base format for which to deduce support.
- * @param usage          [in]    Buffer usage.
- * @param producers      [in]    Producers (flags).
- * @param consumers      [in]    Consumers (flags).
+ * @param fmt_info         [in]    Information for the base format for which to deduce support.
+ * @param usage            [in]    Buffer usage.
+ * @param producers        [in]    Producers (flags).
+ * @param consumers        [in]    Consumers (flags).
+ * @param descriptor_flags [in]    Set of @ref buffer_descriptor_flags
  *
  * @return The @c fmt_props_t structure for the supported format, or @c std::nullopt
  */
-static std::optional<fmt_props_t> get_supported_format(const format_info_t &fmt_info, const uint64_t usage,
-                                                       const producers_t producers, const consumers_t consumers)
+static std::optional<fmt_props_t> get_supported_format(const format_info_t &fmt_info, uint64_t usage,
+                                                       const producers_t producers, const consumers_t consumers,
+                                                       uint32_t descriptor_flags)
 {
-	const auto base_format = internal_format_t::from_android(fmt_info.id);
+	const auto base_format = internal_format_t::from_android(fmt_info.id, calc_format_data_type(fmt_info));
 	const auto *fmt_ip_support = get_format_ip_support(fmt_info.id);
 	if (fmt_ip_support == nullptr)
 	{
@@ -844,7 +941,8 @@ static std::optional<fmt_props_t> get_supported_format(const format_info_t &fmt_
 	}
 
 	auto fmt_flags = is_format_supported(fmt_info, *fmt_ip_support, usage, producers, consumers);
-	MALI_GRALLOC_LOG(INFO) << "Format " << fmt_info.id << ": IP support: 0x" << std::hex << fmt_flags;
+	MALI_GRALLOC_LOG(INFO) << "Format " << fmt_info.id << ": IP support: 0x" << std::hex
+	                       << static_cast<uint64_t>(fmt_flags);
 
 	if (fmt_flags == F_NONE && consumers.contains(MALI_GRALLOC_IP_GPU) && consumers.contains(MALI_GRALLOC_IP_DPU))
 	{
@@ -856,13 +954,11 @@ static std::optional<fmt_props_t> get_supported_format(const format_info_t &fmt_
 		fmt_flags = is_format_supported(fmt_info, *fmt_ip_support, usage, producers, consumers_nodpu);
 	}
 
-#ifdef GRALLOC_HWC_FB_DISABLE_AFBC
-	if (GRALLOC_HWC_FB_DISABLE_AFBC && DISABLE_FRAMEBUFFER_HAL && (usage & GRALLOC_USAGE_HW_FB))
+	if ((descriptor_flags & HWC_FB_DISABLE_AFBC) && (usage & GRALLOC_USAGE_HW_FB))
 	{
 		/* Override capabilities to disable non linear formats for DRM HWC framebuffer surfaces. */
 		fmt_flags &= ~(F_AFBC | F_AFRC | F_BL_YUV);
 	}
-#endif
 
 	if (fmt_flags & F_AFRC)
 	{
@@ -1077,12 +1173,13 @@ uint64_t grade_format(const internal_format_t fmt, uint32_t req_format)
  * @param usage                 [in]    Buffer usage.
  * @param producers             [in]    Producers (flags).
  * @param consumers             [in]    Consumers (flags).
+ * @param descriptor_flags      [in]    Set of @ref buffer_descriptor_flags
  *
  * @return alloc_format, supported for usage;
  *         MALI_GRALLOC_FORMAT_INTERNAL_UNDEFINED, otherwise
  */
-static internal_format_t get_best_format(const uint32_t req_base_format, const uint64_t usage,
-                                         const producers_t producers, const consumers_t consumers)
+static internal_format_t get_best_format(uint32_t req_base_format, uint64_t usage, producers_t producers,
+                                         consumers_t consumers, uint32_t descriptor_flags)
 {
 	MALI_GRALLOC_LOGV("req_base_format: 0x%" PRIx32, req_base_format);
 	CHECK_NE(req_base_format, MALI_GRALLOC_FORMAT_INTERNAL_UNDEFINED);
@@ -1109,14 +1206,14 @@ static internal_format_t get_best_format(const uint32_t req_base_format, const u
 
 		MALI_GRALLOC_LOGV("Compatible: Base-format: 0x%" PRIx32, fmt_info.id);
 
-		if (auto fmt = get_supported_format(fmt_info, usage, producers, consumers))
+		if (auto fmt = get_supported_format(fmt_info, usage, producers, consumers, descriptor_flags))
 		{
 			const uint64_t sup_fmt_grade = grade_format(fmt->format, req_base_format);
 			if (sup_fmt_grade)
 			{
 				num_supported_formats++;
-				MALI_GRALLOC_LOG(INFO)
-				    << "Supported: Format: " << fmt->format << ", Flags: " << std::showbase << std::hex << fmt->f_flags;
+				MALI_GRALLOC_LOG(INFO) << "Supported: Format: " << fmt->format << ", Flags: " << std::showbase
+				                       << std::hex << static_cast<uint64_t>(fmt->f_flags);
 
 				/* 3. Find best modifiers from supported base formats */
 				if (sup_fmt_grade > best_fmt_grade)
@@ -1159,7 +1256,11 @@ static internal_format_t get_best_format(const uint32_t req_base_format, const u
 
 static bool is_format_multiplane_afbc(internal_format_t format)
 {
-	return format.is_afbc() && format.get_afbc_64x4() && format.get_afbc_tiled_headers();
+	return format.is_afbc() &&
+	       // YUV formats require tiled wideblock
+	       ((format.base_info().is_yuv && format.get_afbc_64x4() && format.get_afbc_tiled_headers()) ||
+	        // Otherwise, just check the plane amount and verify that specific YUV multi-plane modifiers do not apply
+	        (format.base_info().npln > 1 && !(format.get_afbc_64x4() || format.get_afbc_tiled_headers())));
 }
 
 /**
@@ -1184,7 +1285,10 @@ static bool check_modifiers_against_format(const format_info_t &format_info, con
 	}
 	else if (candidate_format.is_afbc())
 	{
-		if (format_info.afbc && (format_info.npln == 1 || is_format_multiplane_afbc(candidate_format)))
+		/* Exclude afbc 3 plane format as it's not supported. */
+		bool is_multiplane_afbc_requested = is_format_multiplane_afbc(candidate_format);
+		if (format_info.afbc && ((format_info.npln == 1 && !is_multiplane_afbc_requested) ||
+		                         (format_info.npln == 2 && is_multiplane_afbc_requested)))
 		{
 			/* Requested format modifiers are suitable for base format. */
 			return true;
@@ -1228,7 +1332,7 @@ static internal_format_t select_forced_format(const mali_gralloc_android_format 
 	/* Check that the format modifiers are supported for this format. */
 	if (!check_modifiers_against_format(*format_info, candidate_format))
 	{
-		MALI_GRALLOC_LOGE("Invalid modifiers for req_format = 0x%" PRIx32, req_format);
+		MALI_GRALLOC_LOGE("Invalid modifiers for requested format: %s", int_format.str().c_str());
 		return internal_format_t::invalid;
 	}
 
@@ -1246,7 +1350,7 @@ static internal_format_t select_forced_format(const mali_gralloc_android_format 
 static internal_format_t select_best_format(const buffer_descriptor_t &descriptor, const uint64_t usage)
 {
 	const mali_gralloc_android_format req_format = descriptor.hal_format;
-	const uint32_t req_base_format = get_internal_format(req_format);
+	const uint32_t req_base_format = get_internal_format_with_usage(req_format, usage, descriptor.flags);
 	const auto *format_info = get_format_info(req_base_format);
 
 	if (req_base_format == MALI_GRALLOC_FORMAT_INTERNAL_UNDEFINED || format_info == nullptr)
@@ -1316,11 +1420,18 @@ static internal_format_t select_best_format(const buffer_descriptor_t &descripto
 		return internal_format_t::invalid;
 	}
 
-	auto alloc_format = get_best_format(format_info->id, usage, producers, consumers);
+	if (((req_format == GRALLOC_PIXEL_FORMAT_R16_UINT) || (req_format == GRALLOC_PIXEL_FORMAT_R16G16_UINT)) &&
+	    ((descriptor.flags & SUPPORTS_R16_RG16) == 0))
+	{
+		MALI_GRALLOC_LOGE("Requested format ( 0x%x ) is not supported with this allocator, flags( 0x%x ) .", req_format,
+		                  descriptor.flags);
+		return internal_format_t::invalid;
+	}
+
+	auto alloc_format = get_best_format(format_info->id, usage, producers, consumers, descriptor.flags);
 
 	/* Some display controllers expect the framebuffer to be in BGRX format, hence we force the format to avoid colour swap issues. */
-#if defined(GRALLOC_HWC_FORCE_BGRA_8888) && defined(DISABLE_FRAMEBUFFER_HAL)
-	if (GRALLOC_HWC_FORCE_BGRA_8888 && DISABLE_FRAMEBUFFER_HAL && (usage & GRALLOC_USAGE_HW_FB))
+	if ((descriptor.flags & HWC_FORCE_BGRA_8888) && (usage & GRALLOC_USAGE_HW_FB))
 	{
 		if (alloc_format.get_base() != HAL_PIXEL_FORMAT_BGRA_8888 &&
 		    usage & (GRALLOC_USAGE_SW_WRITE_MASK | GRALLOC_USAGE_SW_READ_MASK))
@@ -1328,9 +1439,9 @@ static internal_format_t select_best_format(const buffer_descriptor_t &descripto
 			MALI_GRALLOC_LOGE("Format unsuitable for both framebuffer usage and CPU access. Failing allocation.");
 			return internal_format_t::invalid;
 		}
-		alloc_format = internal_format_t::from_android(HAL_PIXEL_FORMAT_BGRA_8888);
+		alloc_format =
+		    internal_format_t::from_android(HAL_PIXEL_FORMAT_BGRA_8888, mali_gralloc_format_data_type::UNORM);
 	}
-#endif
 
 	return alloc_format;
 }
@@ -1854,7 +1965,7 @@ internal_format_t mali_gralloc_select_format(const buffer_descriptor_t &descript
 // #error
 	return rk_gralloc_select_format(req_format, usage, buffer_size);
 #else
-	/* Reject if usage specified is outside white list of valid usages. */
+	/* Reject if usage specified is outside allowed list of valid usages. */
 	if ((usage & (~VALID_USAGE)) != 0)
 	{
 		MALI_GRALLOC_LOGE("Invalid usage specified: 0x%" PRIx64, usage);
@@ -1876,7 +1987,7 @@ internal_format_t mali_gralloc_select_format(const buffer_descriptor_t &descript
 	}
 
 	MALI_GRALLOC_LOG(INFO) << "mali_gralloc_select_format: req_format=" << std::showbase << std::hex << req_format
-	                          << ", usage=" << usage << ", alloc_format=" << alloc_format;
+	                       << ", usage=" << usage << ", alloc_format=" << alloc_format;
 	return alloc_format;
 #endif
 }

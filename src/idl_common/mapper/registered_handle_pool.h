@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020, 2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2020, 2022-2023 ARM Limited. All rights reserved.
  *
  * Copyright 2016 The Android Open Source Project
  *
@@ -27,6 +27,14 @@
 class RegisteredHandlePool
 {
 public:
+	static RegisteredHandlePool &get_instance();
+
+	RegisteredHandlePool(const RegisteredHandlePool &) = delete;
+	RegisteredHandlePool(RegisteredHandlePool &&) = delete;
+
+	void operator=(const RegisteredHandlePool &) = delete;
+	void operator=(RegisteredHandlePool &&) = delete;
+
 	/* Stores the buffer handle in the internal list */
 	bool add(buffer_handle_t bufferHandle);
 
@@ -40,6 +48,10 @@ public:
 	void for_each(std::function<void(const buffer_handle_t &)> fn);
 
 private:
+	static RegisteredHandlePool instance;
+
 	std::mutex mutex;
 	std::unordered_set<buffer_handle_t> bufPool;
+
+	RegisteredHandlePool() = default;
 };

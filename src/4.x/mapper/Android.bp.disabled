@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited.
+ * Copyright (C) 2022-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -27,7 +27,9 @@ cc_library_shared {
         "android.hardware.graphics.mapper@4.0",
     ],
     static_libs: [
-        "libgralloc_mapper",
+        "libgralloc_mapper_common",
+        "libgralloc_mapper_hidl",
+        "libarect",
     ],
     srcs: [
         "mapper.cpp",

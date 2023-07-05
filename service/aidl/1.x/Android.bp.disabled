@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited.
+ * Copyright (C) 2022-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,9 +21,10 @@ cc_binary {
     relative_install_path: "hw",
     defaults: [
         "arm_gralloc_defaults",
+        "arm_gralloc_version_defaults",
     ],
     srcs: [
-        "service.cpp",
+        ":arm_gralloc_allocator_aidl_service_srcs",
     ],
     init_rc: [
         "android.hardware.graphics.allocator-V1-service.rc",

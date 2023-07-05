@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017-2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2017-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -36,7 +36,8 @@
 #include "core/internal_format.h"
 
 #define PRIVATE_HANDLE_NUM_FDS 2
-#define PRIVATE_HANDLE_NUM_INTS ((sizeof(private_handle_t) - sizeof(native_handle_t)) / sizeof(int) - PRIVATE_HANDLE_NUM_FDS)
+#define PRIVATE_HANDLE_NUM_INTS \
+	((sizeof(private_handle_t) - sizeof(native_handle_t)) / sizeof(int) - PRIVATE_HANDLE_NUM_FDS)
 
 /*
  * Maximum number of pixel format planes.
@@ -112,26 +113,22 @@ enum class handle_type : int
  *
  * It is assumed the inherited native_handle memory is placed before the private_handle memory.
  * For the implementation to function correctly, we must ensure:
- *  - The same memory layout between 64-bit and 32-bit processes. Pointers are padded to the
- *    size of a uint64_t to ensure offsetof returns the same value.
  *  - The structure is trivially copyable, that is, able to be copied using memcpy.
  *  - The structure is trivially destructible since the destructor will never be called.
  */
 struct private_handle_t : public native_handle
 {
-	static constexpr handle_type this_type = handle_type::raw;
-
 	/*
 	 * Shared file descriptor for dma_buf sharing. This must be the first element in the
 	 * structure so that binder knows where it is and can properly share it between
 	 * processes.
 	 * DO NOT MOVE THIS ELEMENT!
 	 */
-	int share_fd{-1};
-	int share_attr_fd{-1};
+	int share_fd{ -1 };
+	int share_attr_fd{ -1 };
 
 	// ints
-	int magic{sMagic};
+	int magic{ sMagic };
 
 	/*
 	 * Input properties.
@@ -145,6 +142,7 @@ struct private_handle_t : public native_handle
 	int req_format{};
 	uint64_t producer_usage{};
 	uint64_t consumer_usage{};
+	bool is_multi_plane_internal{};
 
 	/* Used for validation purposes. */
 	int stride{};
@@ -174,7 +172,7 @@ struct private_handle_t : public native_handle
 	uint64_t attr_size{};
 
 	uint64_t reserved_region_size{};
-	handle_type type{handle_type::raw};
+	handle_type type{ handle_type::raw };
 
 	/**
 	 * This magic number is used to check that the native_handle passed to Gralloc is our private_handle_t type.
@@ -182,15 +180,18 @@ struct private_handle_t : public native_handle
 	 */
 	static const int sMagic = 0x3141592;
 
+	static constexpr handle_type this_type = handle_type::raw;
+
 	private_handle_t(int in_size, uint64_t in_consumer_usage, uint64_t in_producer_usage, int in_shared_fd,
 	                 int in_req_format, internal_format_t in_alloc_format, int in_width, int in_height,
-	                 int in_layer_count, const plane_layout &in_plane_info, int in_stride)
+	                 int in_layer_count, const plane_layout &in_plane_info, int in_stride, bool in_is_multi_plane)
 	    : share_fd{ in_shared_fd }
 	    , width{ in_width }
 	    , height{ in_height }
 	    , req_format{ in_req_format }
 	    , producer_usage{ in_producer_usage }
 	    , consumer_usage{ in_consumer_usage }
+	    , is_multi_plane_internal{ in_is_multi_plane }
 	    , stride{ in_stride }
 	    , alloc_format{ in_alloc_format }
 	    , plane_info{ in_plane_info }
@@ -204,8 +205,12 @@ struct private_handle_t : public native_handle
 
 	bool is_multi_plane() const
 	{
-		/* For multi-plane, the byte stride for the second plane will always be non-zero. */
-		return (plane_info[1].alloc_width != 0);
+		return (is_multi_plane_internal);
+	}
+
+	int get_num_planes() const
+	{
+		return is_multi_plane() ? (plane_info[2].offset == 0 ? 2 : 3) : 1;
 	}
 };
 
@@ -214,10 +219,11 @@ struct imported_handle : private_handle_t
 	static constexpr handle_type this_type = handle_type::imported;
 
 	std::atomic<int> lock_count{};
-	int cpu_write{};              /**< Buffer is locked for CPU write when non-zero. */
-	int import_pid{-1};
-	void *base{nullptr};
-	void *attr_base{MAP_FAILED};
+	std::atomic<bool> invalid_write_locks{};
+	int cpu_write{}; /**< Buffer is locked for CPU write when non-zero. */
+	int import_pid{ -1 };
+	void *base{ nullptr };
+	void *attr_base{ MAP_FAILED };
 };
 
 #define IMPORTED_HANDLE_NUM_INTS ((sizeof(imported_handle) - sizeof(private_handle_t)) / sizeof(int))
@@ -289,10 +295,10 @@ using unique_native_handle = unique_handle<native_handle_t>;
 using unique_private_handle = unique_handle<private_handle_t>;
 using unique_imported_handle = unique_handle<imported_handle>;
 
-unique_private_handle make_private_handle(int size, uint64_t consumer_usage,
-                                          uint64_t producer_usage, android::base::unique_fd shared_fd,
-                                          int required_format, internal_format_t allocated_format, int width, int height,
-                                          int layer_count, const plane_layout &plane_info, int stride);
+unique_private_handle make_private_handle(int size, uint64_t consumer_usage, uint64_t producer_usage,
+                                          android::base::unique_fd shared_fd, int required_format,
+                                          internal_format_t allocated_format, int width, int height, int layer_count,
+                                          const plane_layout &plane_info, int stride);
 
 static inline unique_imported_handle make_imported_handle(private_handle_t *raw_handle)
 {
@@ -310,7 +316,7 @@ static inline unique_imported_handle make_imported_handle(private_handle_t *raw_
 	new_handle->numInts = PRIVATE_HANDLE_NUM_INTS;
 	new_handle->numFds = 0;
 
-	auto import_handle = unique_imported_handle{static_cast<imported_handle *>(new_handle)};
+	auto import_handle = unique_imported_handle{ static_cast<imported_handle *>(new_handle) };
 
 	/* Clone file descriptors with care. */
 	for (int i = 0; i < PRIVATE_HANDLE_NUM_FDS; ++i)

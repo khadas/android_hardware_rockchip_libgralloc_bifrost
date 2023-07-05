@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2016, 2018-2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2016, 2018-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -46,5 +46,7 @@ int allocator_sync_end(const private_handle_t *handle, bool read, bool write);
 
 int allocator_map(imported_handle *handle);
 void allocator_unmap(imported_handle *handle);
+
+bool allocator_supports_protected_memory(uint64_t usage);
 
 void allocator_close();

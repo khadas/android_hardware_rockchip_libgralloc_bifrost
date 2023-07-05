@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited.
+ * Copyright (C) 2022-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,7 +39,12 @@ int main()
 	ABinderProcess_setThreadPoolMaxThreadCount(0);
 	auto instance = ndk::SharedRefBase::make<allocator>();
 	const std::string name = std::string() + allocator::descriptor + "/default";
+#if PLATFORM_API_LEVEL >= 34
+	auto status = AServiceManager_addServiceWithFlags(instance->asBinder().get(), name.c_str(),
+	                                                  AServiceManager_AddServiceFlag::ADD_SERVICE_ALLOW_ISOLATED);
+#else
 	auto status = AServiceManager_addService(instance->asBinder().get(), name.c_str());
+#endif
 	CHECK_EQ(status, STATUS_OK);
 
 	ALOGI("%s: %d: to set properties_for_align_behavior_of_alloc_buffer", __FUNCTION__, __LINE__);

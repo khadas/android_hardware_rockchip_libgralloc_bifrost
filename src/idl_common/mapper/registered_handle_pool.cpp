@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020, 2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2020, 2022-2023 ARM Limited. All rights reserved.
  *
  * Copyright 2016 The Android Open Source Project
  *
@@ -17,6 +17,8 @@
  */
 
 #include "registered_handle_pool.h"
+
+RegisteredHandlePool RegisteredHandlePool::instance;
 
 bool RegisteredHandlePool::add(buffer_handle_t bufferHandle)
 {
@@ -44,4 +46,9 @@ void RegisteredHandlePool::for_each(std::function<void(const buffer_handle_t &)>
 {
 	std::lock_guard<std::mutex> lock(mutex);
 	std::for_each(bufPool.begin(), bufPool.end(), fn);
+}
+
+RegisteredHandlePool &RegisteredHandlePool::get_instance()
+{
+	return instance;
 }

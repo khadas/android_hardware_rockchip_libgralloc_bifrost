@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020, 2022. Arm Limited. All rights reserved.
+ * Copyright (C) 2020, 2022-2023. Arm Limited. All rights reserved.
  *
  * Copyright 2016 The Android Open Source Project
  *
@@ -17,7 +17,7 @@
  */
 #pragma once
 
-#include "mapper/mapper.h"
+#include "mapper_hidl_header.h"
 
 namespace arm
 {

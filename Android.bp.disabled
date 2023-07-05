@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020-2022 Arm Limited.
+ * Copyright (C) 2020-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,7 +16,7 @@
  */
 
 soong_config_module_type {
-    name: "arm_gralloc_cc_defaults",
+    name: "arm_gralloc_config_cc_defaults",
     module_type: "cc_defaults",
     config_namespace: "arm_gralloc",
     variables: [
@@ -36,39 +36,11 @@ soong_config_bool_variable {
     name: "gralloc_hwc_fb_disable_afbc",
 }
 
-arm_gralloc_cc_defaults {
-    name: "arm_gralloc_defaults",
-    defaults: [
-        "arm_gralloc_common_defaults",
-    ],
-    owner: "arm",
-    vendor: true,
-    proprietary: true,
-    cflags: [
-        "-Wundef",
-        "-Werror",
-        "-DDISABLE_FRAMEBUFFER_HAL=1",
-        "-Wunused-variable",
-    ],
+arm_gralloc_config_cc_defaults {
+    name: "arm_gralloc_config_defaults",
     product_variables: {
         platform_sdk_version: {
             cflags: ["-DPLATFORM_SDK_VERSION=%d"],
-        },
-    },
-    header_libs: [
-        "libgralloc_headers",
-        "libgralloc_headers_internal",
-    ],
-    target: {
-        android: {
-            cflags: [
-                "-DGRALLOC_HOST_BUILD=0",
-            ],
-        },
-        host: {
-            cflags: [
-                "-DGRALLOC_HOST_BUILD=1",
-            ],
         },
     },
     soong_config_variables: {
@@ -83,4 +55,21 @@ arm_gralloc_cc_defaults {
             ],
         },
     },
+}
+
+cc_defaults {
+    name: "arm_gralloc_defaults",
+    defaults: [
+        "arm_gralloc_common_defaults",
+        "arm_gralloc_internal_headers_defaults",
+        "arm_gralloc_headers_defaults",
+    ],
+    owner: "arm",
+    vendor: true,
+    proprietary: true,
+    cflags: [
+        "-Wundef",
+        "-Werror",
+        "-Wunused-variable",
+    ],
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020-2022 Arm Limited.
+ * Copyright (C) 2020-2023 Arm Limited.
  *
  * Copyright 2016 The Android Open Source Project
  *
@@ -24,9 +24,9 @@
 #include "core/buffer.h"
 #include "core/buffer_descriptor.h"
 #include "helper_functions.h"
-#include "4.x/mapper/mapper_hidl_header.h"
 
 #include <aidl/arm/graphics/ChromaSiting.h>
+#include <aidl/arm/graphics/DataType.h>
 
 namespace arm::mapper::common
 {
@@ -37,9 +37,11 @@ using aidl::android::hardware::graphics::common::Dataspace;
 using aidl::android::hardware::graphics::common::ExtendableType;
 using aidl::android::hardware::graphics::common::Rect;
 using aidl::android::hardware::graphics::common::Smpte2086;
-using android::hardware::hidl_vec;
 
 #define GRALLOC_ARM_CHROMA_SITING_TYPE_NAME "arm.graphics.ChromaSiting"
+#define GRALLOC_ARM_FORMAT_DATA_TYPE_NAME "arm.graphics.DataType"
+
+
 const static ExtendableType ChromaSiting_CositedVertical{
 	GRALLOC_ARM_CHROMA_SITING_TYPE_NAME, static_cast<int64_t>(aidl::arm::graphics::ChromaSiting::COSITED_VERTICAL)
 };
@@ -47,7 +49,9 @@ const static ExtendableType ChromaSiting_CositedBoth{
 	GRALLOC_ARM_CHROMA_SITING_TYPE_NAME, static_cast<int64_t>(aidl::arm::graphics::ChromaSiting::COSITED_BOTH)
 };
 
-void shared_metadata_init(void *memory, std::string_view name, Dataspace dataspace, const ExtendableType &chroma_siting);
+
+void shared_metadata_init(void *memory, std::string_view name, Dataspace dataspace,
+                          const ExtendableType &chroma_siting);
 size_t shared_metadata_size();
 
 void get_name(const imported_handle *hnd, std::string *name);
@@ -77,11 +81,9 @@ void get_cta861_3(const imported_handle *hnd, std::optional<Cta861_3> *cta861_3)
 android::status_t set_cta861_3(const imported_handle *hnd, const std::optional<Cta861_3> &cta861_3);
 
 void get_smpte2094_40(const imported_handle *hnd, std::optional<std::vector<uint8_t>> *smpte2094_40);
-android::status_t set_smpte2094_40(const imported_handle *hnd,
-                                   const std::optional<std::vector<uint8_t>> &smpte2094_40);
+android::status_t set_smpte2094_40(const imported_handle *hnd, const std::optional<std::vector<uint8_t>> &smpte2094_40);
 
 void get_smpte2094_10(const imported_handle *hnd, std::optional<std::vector<uint8_t>> *smpte2094_10);
-android::status_t set_smpte2094_10(const imported_handle *hnd,
-                                   const std::optional<std::vector<uint8_t>> &smpte2094_10);
+android::status_t set_smpte2094_10(const imported_handle *hnd, const std::optional<std::vector<uint8_t>> &smpte2094_10);
 
 } // namespace arm::mapper::common

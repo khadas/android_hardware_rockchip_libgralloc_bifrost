@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2010-2020 ARM Limited. All rights reserved.
+ * Copyright (C) 2010-2020, 2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020, 2022 ARM Limited. All rights reserved.
+ * Copyright (C) 2020, 2022-2023 ARM Limited. All rights reserved.
  *
  * Copyright (C) 2008 The Android Open Source Project
  *
@@ -24,22 +24,25 @@
 #include "gralloc/formats.h"
 
 // Helper macros for generating all available features
-#define EXPAND_FEATURES(V) \
-	V(FORMAT_R10G10B10A2) \
-	V(FORMAT_R16G16B16A16_FLOAT) \
-	V(YUV_BL_8) \
-	V(YUV_BL_10) \
-	V(AFBC_16X16) \
-	V(AFBC_32X8) \
-	V(AFBC_64X4) \
-	V(AFBC_BLOCK_SPLIT) \
-	V(AFBC_TILED_HEADERS) \
-	V(AFBC_DOUBLE_BODY) \
-	V(AFBC_WRITE_NON_SPARSE) \
-	V(AFBC_YUV) \
+#define EXPAND_FEATURES(V)            \
+	V(FORMAT_R10G10B10A2)             \
+	V(FORMAT_R10G10B10A10)            \
+	V(FORMAT_R16G16B16A16_FLOAT)      \
+	V(YUV_BL_8)                       \
+	V(YUV_BL_10)                      \
+	V(AFBC_16X16)                     \
+	V(AFBC_32X8)                      \
+	V(AFBC_64X4)                      \
+	V(AFBC_BLOCK_SPLIT)               \
+	V(AFBC_TILED_HEADERS)             \
+	V(AFBC_DOUBLE_BODY)               \
+	V(AFBC_WRITE_NON_SPARSE)          \
+	V(AFBC_YUV)                       \
 	V(AFBC_FORMAT_R16G16B16A16_FLOAT) \
-	V(AFRC_ROT_LAYOUT) \
-	V(AFRC_SCAN_LAYOUT) \
+	V(AFBC_FORMAT_Y210)               \
+	V(FORMAT_RGB16)                   \
+	V(AFRC_ROT_LAYOUT)                \
+	V(AFRC_SCAN_LAYOUT)               \
 	V(DISABLED)
 #define FEATURE(F) F,
 
@@ -48,8 +51,7 @@
  */
 enum class feature_t
 {
-	EXPAND_FEATURES(FEATURE)
-	UNKNOWN
+	EXPAND_FEATURES(FEATURE) UNKNOWN
 };
 
 #undef FEATURE
@@ -63,15 +65,12 @@ enum class feature_t
  */
 inline feature_t name_to_feature(const std::string &name)
 {
-	#define MAP_ITEM(F) {#F, feature_t::F},
-	static std::unordered_map<std::string, feature_t> name_to_feature_map =
-	{
-		EXPAND_FEATURES(MAP_ITEM)
-	};
-	#undef MAP_ITEM
+#define MAP_ITEM(F) { #F, feature_t::F },
+	static std::unordered_map<std::string, feature_t> name_to_feature_map = { EXPAND_FEATURES(MAP_ITEM) };
+#undef MAP_ITEM
 
 	auto mapping = name_to_feature_map.find(name);
-	if(mapping != name_to_feature_map.end())
+	if (mapping != name_to_feature_map.end())
 	{
 		return mapping->second;
 	}
@@ -89,15 +88,12 @@ inline feature_t name_to_feature(const std::string &name)
  */
 inline std::string feature_to_name(feature_t feature)
 {
-	#define MAP_ITEM(F) {feature_t::F, #F},
-	static std::unordered_map<feature_t, std::string> feature_to_name_map =
-	{
-		EXPAND_FEATURES(MAP_ITEM)
-	};
-	#undef MAP_ITEM
+#define MAP_ITEM(F) { feature_t::F, #F },
+	static std::unordered_map<feature_t, std::string> feature_to_name_map = { EXPAND_FEATURES(MAP_ITEM) };
+#undef MAP_ITEM
 
 	auto mapping = feature_to_name_map.find(feature);
-	if(mapping != feature_to_name_map.end())
+	if (mapping != feature_to_name_map.end())
 	{
 		return mapping->second;
 	}

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Arm Limited.
+ * Copyright (C) 2022-2023 Arm Limited.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,7 +39,7 @@ cc_defaults {
 }
 
 cc_library_static {
-    name: "libgralloc_mapper",
+    name: "libgralloc_mapper_common",
     defaults: [
         "arm_gralloc_defaults",
         "libgralloc_mapper_deps",
@@ -47,9 +47,32 @@ cc_library_static {
     export_include_dirs: [
         "./include",
     ],
+    static_libs: [
+        "libarect",
+    ],
+    export_static_lib_headers: [
+        "libarect",
+    ],
     srcs: [
-        "mapper.cpp",
+        "mapper_common.cpp",
         "mapper_metadata.cpp",
         "registered_handle_pool.cpp",
+    ],
+}
+
+cc_library_static {
+    name: "libgralloc_mapper_hidl",
+    defaults: [
+        "arm_gralloc_defaults",
+        "libgralloc_mapper_deps",
+    ],
+    export_include_dirs: [
+        "./include",
+    ],
+    static_libs: [
+        "libarect",
+    ],
+    srcs: [
+        "mapper_hidl.cpp",
     ],
 }
