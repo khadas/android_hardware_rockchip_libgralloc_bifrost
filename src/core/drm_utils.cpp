@@ -64,6 +64,11 @@ const static std::unordered_map<mali_gralloc_internal_format, uint32_t> table = 
 	{ HAL_PIXEL_FORMAT_YCBCR_P010, DRM_FORMAT_P010 },
 
 	{ MALI_GRALLOC_FORMAT_INTERNAL_RG16, DRM_FORMAT_GR1616 },
+
+	/* Depth / stencil formats */
+	{ MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16, DRM_FORMAT_RG88 },
+	{ MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC, DRM_FORMAT_RGB888_A8 },
+	{ MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F, DRM_FORMAT_RGBA8888 }
 };
 
 uint32_t drm_fourcc_from_handle(const private_handle_t *hnd)

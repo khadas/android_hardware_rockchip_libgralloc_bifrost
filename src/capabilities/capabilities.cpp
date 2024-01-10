@@ -28,8 +28,8 @@
 static bool caps_supports_feature_cpu(feature_t feature)
 {
 	return (feature == feature_t::FORMAT_R10G10B10A2) || (feature == feature_t::FORMAT_R10G10B10A10) ||
-	       (feature == feature_t::FORMAT_R16G16B16A16_FLOAT) || (feature == feature_t::FORMAT_RGB16)
-	    ;
+	       (feature == feature_t::FORMAT_R16G16B16A16_FLOAT) || (feature == feature_t::FORMAT_RGB16) ||
+	       (feature == feature_t::FORMAT_DEPTH_STENCIL);
 }
 
 bool ip_support_feature(mali_gralloc_ip producers, mali_gralloc_ip consumers, feature_t feature)

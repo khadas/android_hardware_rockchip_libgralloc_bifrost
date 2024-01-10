@@ -35,9 +35,9 @@ cc_defaults {
         "android_hardware_graphics_common_defaults",
     ],
     shared_libs: [
-        "arm.graphics-V4-ndk",
+        "arm.graphics-V5-ndk",
     ],
-    export_shared_lib_headers: ["arm.graphics-V4-ndk"],
+    export_shared_lib_headers: ["arm.graphics-V5-ndk"],
 }
 
 cc_defaults {

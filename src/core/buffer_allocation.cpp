@@ -533,6 +533,7 @@ static void get_pixel_w_h(uint32_t *const width, uint32_t *const height, const f
 	{
 		pixel_align_w = pixel_align_h = 16;
 	}
+
 	*width = GRALLOC_ALIGN(*width, max(1, pixel_align_w, format.tile_size));
 	*height = GRALLOC_ALIGN(*height, max(1, pixel_align_h, format.tile_size));
 }

@@ -572,6 +572,11 @@ static format_support_flags is_format_supported(const format_info_t &fmt_info,
 		{
 			f_flags = F_NONE;
 		}
+		else if (is_depth_stencil_format(fmt_info) &&
+		         !ip_t::support(producers, consumers, feature_t::FORMAT_DEPTH_STENCIL))
+		{
+			f_flags = F_NONE;
+		}
 	}
 
 	return f_flags;
@@ -700,6 +705,9 @@ static mali_gralloc_format_data_type calc_format_data_type(const format_info_t &
 		data_type = mali_gralloc_format_data_type::SFLOAT;
 		break;
 		data_type = mali_gralloc_format_data_type::UINT;
+		break;
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F:
+		data_type = mali_gralloc_format_data_type::SFLOAT;
 		break;
 	default:
 		data_type = mali_gralloc_format_data_type::UNORM;
@@ -1063,6 +1071,10 @@ static bool comparable_components(const format_info_t &f_old, const format_info_
 				return true;
 			}
 		}
+	}
+	else if (is_depth_stencil_format(f_old) && is_depth_stencil_format(f_new))
+	{
+		return (f_old.total_components() == f_new.total_components()) && (f_old.bps == f_new.bps);
 	}
 	else
 	{

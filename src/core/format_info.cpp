@@ -380,13 +380,10 @@ const std::vector<format_info_t> formats = {
 	/* Depth and Stencil */
 	{
 		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16,
-		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 16,
-		.bpp_afbc = { 0, 0, 0},
-		.bpp = { 16, 0, 0 },
+		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 16, .bpp_afbc = { 16, 0, 0}, .bpp = { 16, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
-		.afbc = false,
-		.linear = true, .yuv_transform = false, .flex = false, .block_linear = false, .afrc = false,
+		.afbc = true, .linear = true, .yuv_transform = false, .flex = false, .block_linear = false, .afrc = false,
 		.permitted_usage = add_universal_usages(STANDARD_USAGE),
 	},
 	{
@@ -406,14 +403,19 @@ const std::vector<format_info_t> formats = {
 		.permitted_usage = add_universal_usages(STANDARD_USAGE),
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F,
-		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 32,
-		.bpp_afbc = { 0, 0, 0 },
-		.bpp = { 32, 0, 0 },
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC,
+		.npln = 2, .ncmp = { 1, 1, 0 }, .bps = 24, .bpp_afbc = { 24, 8, 0 }, .bpp = { 0, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
-		.afbc = false,
-		.linear = true, .yuv_transform = false, .flex = false, .block_linear = false, .afrc = false,
+		.afbc = true, .linear = false, .yuv_transform = false, .flex = false, .block_linear = false, .afrc = false,
+		.permitted_usage = add_universal_usages(STANDARD_USAGE),
+	},
+	{
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F,
+		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 32, .bpp_afbc = { 32, 0, 0 }, .bpp = { 32, 0, 0 },
+		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
+		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
+		.afbc = true, .linear = true, .yuv_transform = false, .flex = false, .block_linear = false, .afrc = false,
 		.permitted_usage = add_universal_usages(STANDARD_USAGE),
 	},
 	{
@@ -1031,11 +1033,24 @@ const format_ip_support_t formats_ip_support[] = {
 		.cam_wr = F_NONE,
 	},
 	{
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC,
+		.cpu_rd = F_NONE,
+		.cpu_wr = F_NONE,
+		.gpu_rd = F_AFBC,
+		.gpu_wr = F_AFBC,
+		.dpu_rd = F_NONE,
+		.dpu_wr = F_NONE,
+		.dpu_aeu_wr = F_NONE,
+		.vpu_rd = F_NONE,
+		.vpu_wr = F_NONE,
+		.cam_wr = F_NONE,
+	},
+	{
 		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F,
 		.cpu_rd = F_LIN,
 		.cpu_wr = F_LIN,
-		.gpu_rd = F_NONE,
-		.gpu_wr = F_NONE,
+		.gpu_rd = F_LIN | F_AFBC,
+		.gpu_wr = F_LIN | F_AFBC,
 		.dpu_rd = F_NONE,
 		.dpu_wr = F_NONE,
 		.dpu_aeu_wr = F_NONE,
@@ -1264,6 +1279,7 @@ bool is_depth_stencil_format(const format_info_t &info)
 	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24:
 	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F:
 	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8:
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC:
 	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8:
 	case MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8:
 		return true;

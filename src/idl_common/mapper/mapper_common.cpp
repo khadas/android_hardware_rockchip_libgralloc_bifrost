@@ -718,6 +718,17 @@ static std::vector<std::vector<PlaneLayoutComponent>> plane_layout_components_fr
 
 	/* Special case for formats that can't be represented by a DRM fourcc */
 	const auto internal_format = hnd->alloc_format;
+	switch (internal_format.get_base())
+	{
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16:
+		return { { { PlaneLayoutComponentType_DEPTH, 0, 16 } } };
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8:
+		return { { { PlaneLayoutComponentType_DEPTH, 0, 24 }, { PlaneLayoutComponentType_STENCIL, 24, 8 } } };
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC:
+		return { { { PlaneLayoutComponentType_DEPTH, 0, 24 } }, { { PlaneLayoutComponentType_STENCIL, 0, 8 } } };
+	case MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F:
+		return { { { PlaneLayoutComponentType_DEPTH, 0, 32 } } };
+	}
 	if (!internal_format.has_modifiers())
 	{
 		switch (internal_format.get_base())

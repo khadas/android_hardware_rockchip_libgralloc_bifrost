@@ -28,6 +28,7 @@
 	V(FORMAT_R10G10B10A2)             \
 	V(FORMAT_R10G10B10A10)            \
 	V(FORMAT_R16G16B16A16_FLOAT)      \
+	V(FORMAT_DEPTH_STENCIL)           \
 	V(YUV_BL_8)                       \
 	V(YUV_BL_10)                      \
 	V(AFBC_16X16)                     \
