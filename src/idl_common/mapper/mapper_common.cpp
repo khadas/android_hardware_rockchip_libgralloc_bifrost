@@ -85,6 +85,19 @@ static const std::vector<metadata_type> metadata_descriptions = {
 	/* Arm vendor metadata */
 	{ ArmMetadataType_PLANE_FDS, "Vector of file descriptors of each plane", true, false },
 	{ ArmMetadataType_FORMAT_DATA_TYPE, "Format data type", true, false },
+	/* RK vendor metadata */
+	{
+		RkMetadataType_OFFSET_OF_DYNAMIC_HDR_METADATA,
+		"offset of dynamic_hdr_metadata in the dmabuf",
+		true,
+		true,
+	},
+	{
+		RkMetadataType_FPS,
+		"FPS with which rk_video would queue the buffers",
+		true,
+		true,
+	},
 };
 
 mapper_error import_buffer(const native_handle_t *raw_handle, imported_handle **out_handle)
@@ -646,6 +659,13 @@ static std::vector<std::vector<PlaneLayoutComponent>> plane_layout_components_fr
 			.components = {
 				{ { Y, 6, 10 } },
 				{ { CB, 6, 10 }, { CR, 22, 10 } }
+			}
+		},
+		{
+			.drm_fourcc = DRM_FORMAT_NV15,
+			.components = {
+				{ { Y, 0, 10 } },
+				{ { CB, 0, 10 }, { CR, 10, 10 } }
 			}
 		},
 		/* Planar 8 bit YVU 4:2:0 */

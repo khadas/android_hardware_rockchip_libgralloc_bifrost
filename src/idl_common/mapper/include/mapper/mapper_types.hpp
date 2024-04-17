@@ -40,6 +40,16 @@ namespace common
 constexpr const char *STANDARD_METADATA_NAME = "android.hardware.graphics.common.StandardMetadataType";
 constexpr const char *ARM_METADATA_NAME = "arm.graphics.ArmMetadataType";
 
+/*---------------------------------------------------------------------------*/
+
+typedef int64_t RkMetadataType;
+#define OFFSET_OF_DYNAMIC_HDR_METADATA	(1)
+#define FPS (2)
+
+#define GRALLOC_RK_METADATA_TYPE_NAME "rk.graphics.RkMetadataType"
+
+/*---------------------------------------------------------------------------*/
+
 enum class mapper_error : int32_t
 {
 	/**
@@ -110,6 +120,16 @@ struct metadata_descriptor
 	ArmMetadataType get_arm_metadata_type_value() const
 	{
 		return static_cast<ArmMetadataType>(m_value);
+	}
+
+	bool is_rk_metadata_type() const
+	{
+		return std::strcmp(GRALLOC_RK_METADATA_TYPE_NAME, m_name) == 0;
+	}
+
+	RkMetadataType get_rk_metadata_type_value() const
+	{
+		return static_cast<RkMetadataType>(m_value);
 	}
 };
 

@@ -73,6 +73,11 @@ static bool isArmMetadataType(const MetadataType &metadataType)
 	return metadataType.name == GRALLOC_ARM_METADATA_TYPE_NAME;
 }
 
+static bool isRkMetadataType(const MetadataType& metadataType)
+{
+	return metadataType.name == GRALLOC_RK_METADATA_TYPE_NAME;
+}
+
 static ArmMetadataType getArmMetadataTypeValue(const MetadataType &metadataType)
 {
 	return static_cast<ArmMetadataType>(metadataType.value);

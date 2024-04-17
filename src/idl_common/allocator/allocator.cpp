@@ -161,7 +161,7 @@ android::base::expected<std::vector<unique_private_handle>, android::status_t> a
 			const auto internal_format = hnd->alloc_format;
 			const auto alloc_format_base = internal_format.get_base();
 			const auto alloc_format_modifiers = internal_format.get_modifiers();
-			const char* name = (bufDescriptor->name).data();
+			char* name = (char*)(bufDescriptor->name).data();
 
             ALOGD("got new private_handle_t instance for buffer '%s'. share_fd : %d, share_attr_fd : %d, "
                 "width : %d, height : %d, "

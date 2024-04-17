@@ -578,23 +578,23 @@ mapper_error set_metadata(const imported_handle *handle, const metadata_descript
 		}
 		return ((err != mapper_error::NONE) ? mapper_error::UNSUPPORTED : mapper_error::NONE);
 	}
-	else if (isRkMetadataType(metadataType))
+	else if (metadata.is_rk_metadata_type())
 	{
-		android::status_t err = android::OK;
+		mapper_error err = mapper_error::NONE;
 
-		switch (metadataType.value)
+		switch (metadata.get_rk_metadata_type_value())
 		{
 		case OFFSET_OF_DYNAMIC_HDR_METADATA:
 		{
 			int64_t offset = 0;
 
-			err = decodeRkOffsetOfVideoMetadata(metadata, &offset);
-			if ( !err )
+			err = decode_fn(data, data_size, &offset);
+			if (err == mapper_error::NONE)
 			{
 				if (offset < 0)
 				{
 					MALI_GRALLOC_LOGE("invalid 'offset': %" PRId64, offset);
-					return Error::BAD_VALUE;
+					return mapper_error::BAD_VALUE;
 				}
 				else
 				{
@@ -608,8 +608,8 @@ mapper_error set_metadata(const imported_handle *handle, const metadata_descript
 		{
 			uint32_t fps = 0;
 
-			err = decodeFps(metadata, &fps);
-			if ( !err )
+			err = decode_fn(data, data_size, &fps);
+			if (err == mapper_error::NONE)
 			{
 				set_fps(handle, fps);
 			}
@@ -617,9 +617,9 @@ mapper_error set_metadata(const imported_handle *handle, const metadata_descript
 			break;
 		}
 		default:
-			return Error::UNSUPPORTED;
+			return mapper_error::UNSUPPORTED;
 		}
-		return ((err) ? Error::UNSUPPORTED : Error::NONE);
+		return ((err != mapper_error::NONE) ? mapper_error::UNSUPPORTED : mapper_error::NONE);
 	}
 	else
 	{

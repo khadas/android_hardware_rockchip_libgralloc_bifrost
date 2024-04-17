@@ -55,17 +55,23 @@ const static metadata_descriptor ArmMetadataType_PLANE_FDS{
 
 const static metadata_descriptor ArmMetadataType_FORMAT_DATA_TYPE{
 	GRALLOC_ARM_METADATA_TYPE_NAME, static_cast<int64_t>(aidl::arm::graphics::ArmMetadataType::FORMAT_DATA_TYPE)
+};
 
-#define OFFSET_OF_DYNAMIC_HDR_METADATA	(1)
-#define GRALLOC_RK_METADATA_TYPE_NAME "rk.graphics.RkMetadataType"
-const static IMapper::MetadataType RkMetadataType_OFFSET_OF_DYNAMIC_HDR_METADATA{ GRALLOC_RK_METADATA_TYPE_NAME,
-										  OFFSET_OF_DYNAMIC_HDR_METADATA };
-#define FPS (2)
-const static IMapper::MetadataType RkMetadataType_FPS
+/*---------------------------------------------------------------------------*/
+
+const static metadata_descriptor RkMetadataType_OFFSET_OF_DYNAMIC_HDR_METADATA
+{
+	GRALLOC_RK_METADATA_TYPE_NAME,
+	OFFSET_OF_DYNAMIC_HDR_METADATA
+};
+
+const static metadata_descriptor RkMetadataType_FPS
 {
 	GRALLOC_RK_METADATA_TYPE_NAME,
 	FPS,
 };
+
+/*---------------------------------------------------------------------------*/
 
 /**
  * Retrieves a Buffer's metadata value.

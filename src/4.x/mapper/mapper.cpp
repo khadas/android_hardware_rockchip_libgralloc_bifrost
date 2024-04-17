@@ -255,6 +255,24 @@ static android::status_t encodeArmFormatDataType_HIDL(int64_t data_type, hidl_ve
 	return android::OK;
 }
 
+static android::status_t encodeRkOffsetOfVideoMetadata_HIDL(const int64_t offset, hidl_vec<uint8_t>* output)
+{
+	output->resize(1 * sizeof(int64_t));
+
+	memcpy(output->data(), &offset, sizeof(offset));
+
+	return android::OK;
+}
+
+static android::status_t encodeFps_HIDL(const uint32_t fps, hidl_vec<uint8_t>* output)
+{
+	output->resize(1 * sizeof(fps));
+
+	memcpy(output->data(), &fps, sizeof(fps));
+
+	return android::OK;
+}
+
 #define ENCODE_FNC(input_type, encoder)                                                           \
 	[](const void *data, std::vector<uint8_t> *output) {                                          \
 		hidl_vec<uint8_t> vec;                                                                    \
@@ -266,6 +284,16 @@ static android::status_t encodeArmFormatDataType_HIDL(int64_t data_type, hidl_ve
 		return common::android_err_to_mapper_err(err);                                            \
 	}
 #define ENCODE_FNC_ARM(input_type, encoder)                                    \
+	[](const void *data, std::vector<uint8_t> *output) {                       \
+		hidl_vec<uint8_t> vec;                                                 \
+		auto err = encoder(*reinterpret_cast<const input_type *>(data), &vec); \
+		if (err == android::OK)                                                \
+		{                                                                      \
+			*output = std::move(vec);                                          \
+		}                                                                      \
+		return common::android_err_to_mapper_err(err);                         \
+	}
+#define ENCODE_FNC_RK(input_type, encoder)                                    \
 	[](const void *data, std::vector<uint8_t> *output) {                       \
 		hidl_vec<uint8_t> vec;                                                 \
 		auto err = encoder(*reinterpret_cast<const input_type *>(data), &vec); \
@@ -306,6 +334,11 @@ static std::unordered_map<ArmMetadataType, common::metadata_encoder> arm_handler
 	{ ArmMetadataType::FORMAT_DATA_TYPE, ENCODE_FNC_ARM(int64_t, encodeArmFormatDataType_HIDL) },
 };
 
+static std::unordered_map<common::RkMetadataType, common::metadata_encoder> rk_handlers = {
+	{ OFFSET_OF_DYNAMIC_HDR_METADATA, ENCODE_FNC_RK(int64_t, encodeRkOffsetOfVideoMetadata_HIDL) },
+	{ FPS, ENCODE_FNC_RK(uint32_t, encodeFps_HIDL) },
+};
+
 static common::metadata_encoder get_encode_function(common::metadata_descriptor &metadata)
 {
 	/* Empty handler for metadata types we can't handle */
@@ -331,7 +364,35 @@ static common::metadata_encoder get_encode_function(common::metadata_descriptor 
 			return it->second;
 		}
 	}
+	else if (metadata.is_rk_metadata_type())
+	{
+		auto type = metadata.get_rk_metadata_type_value();
+		auto it = rk_handlers.find(type);
+		if (it != rk_handlers.end())
+		{
+			return it->second;
+		}
+	}
+
 	return empty_handler;
+}
+
+static android::status_t decodeRkOffsetOfVideoMetadata(const hidl_vec<uint8_t>& input, int64_t* offset_of_metadata)
+{
+	int64_t offset = 0;
+
+	memcpy(&offset, input.data(), sizeof(offset));
+
+	*offset_of_metadata = offset;
+
+	return android::NO_ERROR;
+}
+
+static android::status_t decodeFps(const hidl_vec<uint8_t>& input, uint32_t* fps)
+{
+	memcpy(fps, input.data(), sizeof(*fps));
+
+	return android::NO_ERROR;
 }
 
 Return<void> GrallocMapper::get(void *buffer, const MetadataType &metadataType, IMapper::get_cb hidl_cb)
@@ -372,12 +433,26 @@ common::metadata_decoder get_decode_function(const common::metadata_descriptor &
 		{ StandardMetadataType::CROP, DECODE_FUNCTION(decodeCrop, std::vector<Rect> *) },
 	};
 
+	static std::unordered_map<common::RkMetadataType, common::metadata_decoder> rk_decoders = {
+		{ OFFSET_OF_DYNAMIC_HDR_METADATA, DECODE_FUNCTION(decodeRkOffsetOfVideoMetadata, int64_t *) },
+		{ FPS, DECODE_FUNCTION(decodeFps, uint32_t *) },
+	};
+
 	auto empty_handler = [](const void *, size_t, void *) { return common::mapper_error::BAD_VALUE; };
 	if (metadata.is_standard_metadata_type())
 	{
 		auto type = metadata.get_standard_metadata_type_value();
 		auto it = standard_decoders.find(type);
 		if (it != standard_decoders.end())
+		{
+			return it->second;
+		}
+	}
+	else if (metadata.is_rk_metadata_type())
+	{
+		auto type = metadata.get_rk_metadata_type_value();
+		auto it = rk_decoders.find(type);
+		if (it != rk_decoders.end())
 		{
 			return it->second;
 		}
@@ -516,7 +591,7 @@ Return<void> GrallocMapper::getReservedRegion(void *buffer, getReservedRegion_cb
 
 extern "C" IMapper *HIDL_FETCH_IMapper(const char * /* name */)
 {
-	MALI_GRALLOC_LOGV("Arm Module IMapper %d, pid = %d", GRALLOC_MAPPER_VERSION_MAJOR, getpid());
+	MALI_GRALLOC_LOGV("Arm Module IMapper %d, pid = %d", 4, getpid());
 
 	return new arm::mapper::GrallocMapper();
 }
