@@ -35,6 +35,8 @@
 #include "gralloc/testing.h"
 #include "core/internal_format.h"
 
+#define RK_PQ_METADATA_SIZE_IN_PAGE (16)
+
 #define PRIVATE_HANDLE_NUM_FDS 2
 #define PRIVATE_HANDLE_NUM_INTS \
 	((sizeof(private_handle_t) - sizeof(native_handle_t)) / sizeof(int) - PRIVATE_HANDLE_NUM_FDS)

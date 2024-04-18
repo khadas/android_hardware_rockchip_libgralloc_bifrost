@@ -191,3 +191,8 @@ static inline bool has_dynamic_hdr(uint64_t usage)
 {
 	return ( (usage & GRALLOC_USAGE_DYNAMIC_HDR) != 0 );
 }
+
+static inline bool has_pq(uint64_t usage)
+{
+	return ( (usage & GRALLOC_USAGE_PQ) != 0 );
+}

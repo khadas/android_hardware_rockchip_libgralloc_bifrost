@@ -45,6 +45,7 @@ constexpr const char *ARM_METADATA_NAME = "arm.graphics.ArmMetadataType";
 typedef int64_t RkMetadataType;
 #define OFFSET_OF_DYNAMIC_HDR_METADATA	(1)
 #define FPS (2)
+#define SIZE_OF_PQ_METADATA (3)
 
 #define GRALLOC_RK_METADATA_TYPE_NAME "rk.graphics.RkMetadataType"
 

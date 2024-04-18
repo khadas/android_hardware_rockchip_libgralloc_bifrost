@@ -76,6 +76,11 @@
 
 /* the buffer would be used for dynamic HDR (such as Vivid, Dolby Vision, ...) */
 #define GRALLOC_USAGE_DYNAMIC_HDR (GRALLOC_USAGE_PRIVATE_6)
+/*
+ * the buffer would be used for PQ.
+ * 直接将 hdr_metadata_buffer 扩展为 pq_metadata_buffer.
+ */
+#define GRALLOC_USAGE_PQ GRALLOC_USAGE_DYNAMIC_HDR
 
 typedef enum
 {

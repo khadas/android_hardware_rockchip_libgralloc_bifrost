@@ -273,6 +273,15 @@ static android::status_t encodeFps_HIDL(const uint32_t fps, hidl_vec<uint8_t>* o
 	return android::OK;
 }
 
+static android::status_t encodeSizeOfRkPqMetadata_HIDL(const int64_t size, hidl_vec<uint8_t>* output)
+{
+	output->resize(1 * sizeof(int64_t));
+
+	memcpy(output->data(), &size, sizeof(size));
+
+	return android::OK;
+}
+
 #define ENCODE_FNC(input_type, encoder)                                                           \
 	[](const void *data, std::vector<uint8_t> *output) {                                          \
 		hidl_vec<uint8_t> vec;                                                                    \
@@ -337,6 +346,7 @@ static std::unordered_map<ArmMetadataType, common::metadata_encoder> arm_handler
 static std::unordered_map<common::RkMetadataType, common::metadata_encoder> rk_handlers = {
 	{ OFFSET_OF_DYNAMIC_HDR_METADATA, ENCODE_FNC_RK(int64_t, encodeRkOffsetOfVideoMetadata_HIDL) },
 	{ FPS, ENCODE_FNC_RK(uint32_t, encodeFps_HIDL) },
+	{ SIZE_OF_PQ_METADATA, ENCODE_FNC_RK(int64_t, encodeSizeOfRkPqMetadata_HIDL) },
 };
 
 static common::metadata_encoder get_encode_function(common::metadata_descriptor &metadata)

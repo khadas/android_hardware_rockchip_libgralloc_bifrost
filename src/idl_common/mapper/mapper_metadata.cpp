@@ -396,6 +396,21 @@ mapper_error get_metadata(const private_handle_t *handle, const metadata_descrip
 			err = mapper_error::BAD_VALUE;
 		}
 	}
+	else if (metadata.is_rk_metadata_type())
+	{
+		switch (metadata.get_rk_metadata_type_value())
+		{
+		case SIZE_OF_PQ_METADATA:
+		{
+			int64_t size = RK_PQ_METADATA_SIZE_IN_PAGE * PAGE_SIZE;
+
+			err = encode_fn(&size, &output);
+			break;
+		}
+		default:
+			err = mapper_error::BAD_VALUE;
+		}
+	}
 
 	return err;
 }

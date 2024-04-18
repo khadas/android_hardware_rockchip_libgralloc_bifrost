@@ -98,6 +98,12 @@ static const std::vector<metadata_type> metadata_descriptions = {
 		true,
 		true,
 	},
+	{
+		RkMetadataType_SIZE_OF_PQ_METADATA,
+		"size of pq_metadata(dynamic_hdr_metadata) in the dmabuf, in byte",
+		true, // 'isGettable'
+		false, // 'isSettable'
+	},
 };
 
 mapper_error import_buffer(const native_handle_t *raw_handle, imported_handle **out_handle)

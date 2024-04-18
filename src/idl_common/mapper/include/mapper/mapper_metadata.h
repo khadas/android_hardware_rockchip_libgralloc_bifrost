@@ -71,6 +71,12 @@ const static metadata_descriptor RkMetadataType_FPS
 	FPS,
 };
 
+const static metadata_descriptor RkMetadataType_SIZE_OF_PQ_METADATA
+{
+	GRALLOC_RK_METADATA_TYPE_NAME,
+	SIZE_OF_PQ_METADATA,
+};
+
 /*---------------------------------------------------------------------------*/
 
 /**
