@@ -15,87 +15,94 @@
  * limitations under the License.
  */
 
+#include <log/log.h>
+#include <cutils/properties.h>
+#include <dlfcn.h>
+#include <vndksupport/linker.h>
+
 #include "allocator.h"
-#include "core/buffer_allocation.h"
+#include "arm_allocator.h"
 #include "idl_common/descriptor.h"
 #include "idl_common/allocator.h"
-#include "allocator/allocator.h"
-#include "usages.h"
 
 #include <aidlcommonsupport/NativeHandle.h>
 #include <aidl/android/hardware/graphics/allocator/AllocationError.h>
-#include <android/binder_status.h>
-#include <algorithm>
+
+using arm::allocator::aidl::IArmAllocator;
+
+#define FUNC_NAME_OF_ARM_ALLOCATOR_GETTER "get_arm_aidl_allocator"
+
+#define LIB_NAME_FOR_BIFROST "android.hardware.graphics.allocator-V1-bifrost.so"
+#define LIB_NAME_FOR_MIDGARD "android.hardware.graphics.allocator-V1-midgard.so"
 
 namespace aidl::android::hardware::graphics::allocator::impl::arm
 {
 
-using ::android::hardware::hidl_vec;
+// using ::android::hardware::hidl_vec;
+//
+static IArmAllocator* s_arm_allocator;
 
-static ndk::ScopedAStatus allocate_common(buffer_descriptor_t *buffer_descriptor, int32_t in_count,
-                                          AllocationResult *out_result)
+static IArmAllocator* get_arm_allocator()
 {
-	buffer_descriptor->flags |= GPU_DATA_BUFFER_WITH_ANY_FORMAT | SUPPORTS_R8 | USE_AIDL_FRONTBUFFER_USAGE;
-#ifdef GRALLOC_HWC_FB_DISABLE_AFBC
-	buffer_descriptor->flags |= (GRALLOC_HWC_FB_DISABLE_AFBC) ? HWC_FB_DISABLE_AFBC : 0;
-#endif
-#ifdef GRALLOC_HWC_FORCE_BGRA_8888
-	buffer_descriptor->flags |= (GRALLOC_HWC_FORCE_BGRA_8888) ? HWC_FORCE_BGRA_8888 : 0;
-#endif
-#if PLATFORM_SDK_VERSION > 33
-	buffer_descriptor->flags |= SUPPORTS_R16_RG16;
-#else
-	buffer_descriptor->flags |= HW_IMP_CAM_USAGE;
-#endif
+	IArmAllocator* ret = NULL;
+	std::string dir(HAL_LIBRARY_PATH_VENDOR);
+	const char* lib_name;
+	constexpr int dlMode = RTLD_LAZY;
+	void* handle = NULL;
+	IArmAllocator* (*getter)();
+	char value[PROPERTY_VALUE_MAX];
 
-	CHECK_EQ(buffer_descriptor->flags, ::arm::mapper::common::DESCRIPTOR_ALLOCATOR_FLAGS);
-
-	auto result = ::arm::allocator::common::allocate(buffer_descriptor, in_count);
-	if (!result.has_value())
+	property_get("ro.board.platform", value, "0");
+	if ( (0 == strcmp("rk3399", value) || 0 == strcmp("rk3288", value) ) )
 	{
-		switch (result.error())
-		{
-		case ::android::NO_ERROR:
-			break;
-		case ::android::NO_MEMORY:
-			return ndk::ScopedAStatus::fromServiceSpecificError(static_cast<int32_t>(AllocationError::NO_RESOURCES));
-		case ::android::BAD_VALUE:
-			return ndk::ScopedAStatus::fromServiceSpecificError(static_cast<int32_t>(AllocationError::UNSUPPORTED));
-		default:
-			MALI_GRALLOC_LOGE("Unknown allocation error %d\n", result.error());
-			return ndk::ScopedAStatus::fromServiceSpecificError(static_cast<int32_t>(AllocationError::UNSUPPORTED));
-		}
+		lib_name = LIB_NAME_FOR_MIDGARD;
+	}
+	else
+	{
+		lib_name = LIB_NAME_FOR_BIFROST;
+	}
+	std::string name(lib_name);
+	std::string path(dir + name);
+
+	ALOGI("to load lib %s", path.c_str());
+	handle = android_load_sphal_library(path.c_str(), dlMode);
+	if ( NULL == handle )
+	{
+		const char* error = dlerror();
+		LOG_ALWAYS_FATAL("failed to load %s, err: %s", path.c_str(), error);
+		return NULL;
 	}
 
-	CHECK_EQ(in_count, result->size());
-
-	out_result->stride = buffer_descriptor->pixel_stride;
-	out_result->buffers.reserve(in_count);
-	/* Pass ownership when returning the created handles. */
-	for (auto &handle : *result)
+	*(void **)(&getter) = dlsym(handle, FUNC_NAME_OF_ARM_ALLOCATOR_GETTER);
+	if ( NULL == getter )
 	{
-		auto handle_to_move = handle.release();
-		out_result->buffers.emplace_back(::android::makeToAidl(handle_to_move));
-		native_handle_delete(handle_to_move);
+		const char* error = dlerror();
+		LOG_ALWAYS_FATAL("failed to dlsym %s, err: %s", FUNC_NAME_OF_ARM_ALLOCATOR_GETTER, error);
+		return NULL;
 	}
 
-	return ndk::ScopedAStatus::ok();
+	ret = (*getter)();
+	if ( NULL == ret )
+	{
+		LOG_ALWAYS_FATAL("failed to get ptr of IArmAllocator instance");
+		return NULL;
+	}
+
+	return ret;
 }
 
 ndk::ScopedAStatus allocator::allocate(const std::vector<uint8_t> &in_descriptor, int32_t in_count,
-                                       AllocationResult *out_result)
+                                        AllocationResult *out_result)
 {
-	buffer_descriptor_t buffer_descriptor;
-	hidl_vec<uint8_t> hidl_descriptor(in_descriptor);
-	if (!::arm::mapper::common::grallocDecodeBufferDescriptor(hidl_descriptor, buffer_descriptor))
+	if ( NULL == s_arm_allocator )
 	{
-		return ndk::ScopedAStatus::fromServiceSpecificError(static_cast<int32_t>(AllocationError::BAD_DESCRIPTOR));
+		s_arm_allocator = get_arm_allocator();
 	}
 
-	return allocate_common(&buffer_descriptor, in_count, out_result);
+	return s_arm_allocator->allocate(in_descriptor, in_count, out_result);
 }
 
-#if GRALLOC_ALLOCATOR_AIDL_VERSION >= 2
+#if GRALLOC_ALLOCATOR_AIDL_VERSION >= 2 // 目前不成立
 
 ndk::ScopedAStatus allocator::allocate2(const BufferDescriptorInfo &in_descriptor, int32_t in_count,
                                         AllocationResult *out_result)
