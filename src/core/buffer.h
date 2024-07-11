@@ -326,6 +326,7 @@ static inline unique_imported_handle make_imported_handle(private_handle_t *raw_
 		import_handle->data[i] = dup(raw_handle->data[i]);
 		if (import_handle->data[i] == -1)
 		{
+			MALI_GRALLOC_LOGE("Failed to dup fd(%d), err: %s", raw_handle->data[i], strerror(errno));
 			return nullptr;
 		}
 		else
