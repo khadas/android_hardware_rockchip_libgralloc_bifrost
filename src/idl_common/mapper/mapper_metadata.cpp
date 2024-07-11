@@ -400,6 +400,26 @@ mapper_error get_metadata(const private_handle_t *handle, const metadata_descrip
 	{
 		switch (metadata.get_rk_metadata_type_value())
 		{
+		case OFFSET_OF_DYNAMIC_HDR_METADATA:
+                {
+                        auto import = handle_cast<imported_handle>(handle);
+                        int64_t offset = 0;
+
+                        get_offset_of_dynamic_hdr_metadata(import, &offset);
+                        err = encode_fn(&offset, &output);
+
+                        break;
+                }
+                case FPS:
+                {
+                        auto import = handle_cast<imported_handle>(handle);
+                        uint32_t fps = 0;
+
+                        get_fps(import, &fps);
+                        err = encode_fn(&fps, &output);
+
+                        break;
+                }
 		case SIZE_OF_PQ_METADATA:
 		{
 			int64_t size = RK_PQ_METADATA_SIZE_IN_PAGE * PAGE_SIZE;
