@@ -203,7 +203,7 @@ static void adjust_rk_video_buffer_size(buffer_descriptor_t* const bufDescriptor
 	}
 }
 
-static void enlarge_rk_video_buffer_size_for_dynamic_hdr_metadata(buffer_descriptor_t* const bufDescriptor)
+static void enlarge_buffer_size_for_dynamic_hdr_metadata(buffer_descriptor_t* const bufDescriptor)
 {
 	const uint32_t size_of_metadata_buf = RK_PQ_METADATA_SIZE_IN_PAGE * PAGE_SIZE; // size of pq_metadata_buffer: 16 * 4K: 64K (byte).
 
@@ -1194,9 +1194,9 @@ int mali_gralloc_derive_format_and_size(buffer_descriptor_t *descriptor)
 				adjust_rk_video_buffer_size(bufDescriptor, format_info);
 			}
 
-			if ( is_base_format_used_by_rk_video(base_format) && has_pq(usage) )
+			if ( has_pq(usage) )
 			{
-				enlarge_rk_video_buffer_size_for_dynamic_hdr_metadata(bufDescriptor);
+				enlarge_buffer_size_for_dynamic_hdr_metadata(bufDescriptor);
 			}
 		}
 
