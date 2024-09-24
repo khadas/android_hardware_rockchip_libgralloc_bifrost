@@ -263,7 +263,7 @@ void get_offset_of_dynamic_hdr_metadata(const imported_handle *hnd, int64_t* off
 	}
 	else
 	{
-		MALI_GRALLOC_LOGE("offset_of_dynamic_hdr_metadata has not been set yet");
+		MALI_GRALLOC_LOGV("offset_of_dynamic_hdr_metadata has not been set yet");
 		*offset = -1;
 	}
 }
