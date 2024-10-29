@@ -66,3 +66,132 @@ const format_info_t &internal_format_t::base_info() const
 	CHECK(ret != nullptr) << "Attempted access to base info for invalid format";
 	return *ret;
 }
+
+static std::string format_data_type_to_string(mali_gralloc_format_data_type data_type)
+{
+    static std::map<mali_gralloc_format_data_type, std::string> table = {
+        { mali_gralloc_format_data_type::UNORM, "UNORM" },   { mali_gralloc_format_data_type::SNORM, "SNORM" },
+        { mali_gralloc_format_data_type::UINT, "UINT" },     { mali_gralloc_format_data_type::SINT, "SINT" },
+        { mali_gralloc_format_data_type::SFLOAT, "SFLOAT" }, { mali_gralloc_format_data_type::UNKNOWN, "UNKNOWN" },
+    };
+
+    auto dt_it = table.find(data_type);
+    if (dt_it == table.end())
+    {
+        return "UNKOWN";
+    }
+    else
+    {
+        return dt_it->second;
+    }
+}
+
+std::string internal_format_t::str() const
+{
+    std::ostringstream out;
+
+    auto format_base = get_base();
+    out << std::string(internal_format_to_string(format_base));
+
+    /* Keep track in "done" of the information extracted from format, so we can
+     * check that we have stringified all the information contained in format.
+     */
+    auto done = internal_format_t::from_android(format_base, get_format_data_type());
+
+    if (is_afbc())
+    {
+        out << " + AFBC";
+        done.make_afbc();
+
+        if (get_afbc_tiled_headers())
+        {
+            out << " + TILED";
+            done.set_afbc_tiled_headers();
+        }
+
+        if (get_afbc_block_split())
+        {
+            out << " + SPLIT";
+            done.set_afbc_block_split();
+        }
+
+        if (get_afbc_32x8())
+        {
+            out << " + WIDE";
+            done.set_afbc_32x8();
+        }
+
+        if (get_afbc_64x4())
+        {
+            out << " + EXTRA WIDE";
+            done.set_afbc_64x4();
+        }
+
+        if (get_afbc_double_body())
+        {
+            out << " + DOUBLE BODY";
+            done.set_afbc_double_body();
+        }
+
+        if (get_afbc_yuv_transform())
+        {
+            out << " + YUV TRANSFORM";
+            done.set_afbc_yuv_transform();
+        }
+
+        if (get_afbc_sparse())
+        {
+            out << " + SPARSE";
+            done.set_afbc_sparse();
+        }
+
+        if (get_afbc_usm())
+        {
+            out << " + USM";
+            done.set_afbc_usm();
+        }
+
+        if (get_afbc_bch())
+        {
+            out << " + BCH";
+            done.set_afbc_bch();
+        }
+    }
+
+    else if (is_afrc())
+    {
+        done.make_afrc();
+        if (get_afrc_rot_layout())
+        {
+            out << " + AFRC ROT";
+            done.set_afrc_rot_layout();
+        }
+        else
+        {
+            out << " + AFRC SCAN";
+        }
+
+        auto luma_coding_size = get_afrc_luma_coding_size();
+        auto chroma_coding_size = get_afrc_chroma_coding_size();
+        out << " + " << std::dec << to_bytes(luma_coding_size) << "/" << to_bytes(chroma_coding_size) << " CU SIZE";
+
+        done.set_afrc_luma_coding_size(luma_coding_size);
+        done.set_afrc_chroma_coding_size(chroma_coding_size);
+    }
+    else if (is_block_linear())
+    {
+        out << " + BLOCK LINEAR";
+        done.make_block_linear();
+    }
+
+    if (*this != done)
+    {
+        mali_gralloc_internal_format modifiers = get_modifiers();
+        mali_gralloc_internal_format known_modifiers = done.get_modifiers();
+        mali_gralloc_internal_format unknown_modifiers = modifiers & ~(known_modifiers);
+        out << " + Unknown modifiers: " << std::hex << std::showbase << unknown_modifiers;
+    }
+
+    out << " + Datatype: " << format_data_type_to_string(get_format_data_type());
+    return out.str();
+}

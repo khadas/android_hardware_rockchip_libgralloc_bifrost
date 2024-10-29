@@ -20,6 +20,10 @@
 
 #include <assert.h>
 
+#include <string>
+#include <sstream>
+#include <cstdint>
+
 #define GRALLOC_USAGE_PRIVATE_MASK (0xffff0000f0000000U)
 
 /*
@@ -298,4 +302,232 @@ static inline bool gralloc_usage_is_no_afbc(const uint64_t usage)
 	 */
 	return (usage & MALI_GRALLOC_USAGE_NO_AFBC) == MALI_GRALLOC_USAGE_NO_AFBC &&
 	       !(usage & MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_SENTINEL);
+}
+
+static std::string gralloc_usage_to_string(uint64_t usage)
+{
+    std::string str;
+    if (usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK))
+    {
+        str.append("CPU-");
+        switch (usage & GRALLOC_USAGE_SW_READ_MASK)
+        {
+        case 0:
+            break;
+        case GRALLOC_USAGE_SW_READ_OFTEN:
+            str.append("Ro");
+            break;
+        case GRALLOC_USAGE_SW_READ_RARELY:
+            str.append("Rr");
+            break;
+        default:
+            str.append("UNKNOWN_READ");
+            break;
+        }
+
+        switch (usage & GRALLOC_USAGE_SW_WRITE_MASK)
+        {
+        case 0:
+            break;
+        case GRALLOC_USAGE_SW_WRITE_OFTEN:
+            str.append("Wo");
+            break;
+        case GRALLOC_USAGE_SW_WRITE_RARELY:
+            str.append("Wr");
+            break;
+        default:
+            str.append("UNKNOWN_WRITE");
+            break;
+        }
+        str.append(" + ");
+        usage &= ~(GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK);
+    }
+    if (usage & GRALLOC_USAGE_HW_TEXTURE)
+    {
+        usage &= ~GRALLOC_USAGE_HW_TEXTURE;
+        str.append("TEXTURE + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_RENDER)
+    {
+        usage &= ~GRALLOC_USAGE_HW_RENDER;
+        str.append("RENDER + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_FB)
+    {
+        usage &= ~GRALLOC_USAGE_HW_FB;
+        str.append("FRAMEBUFFER + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_COMPOSER)
+    {
+        usage &= ~GRALLOC_USAGE_HW_COMPOSER;
+        str.append("HWC + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_VIDEO_ENCODER)
+    {
+        usage &= ~GRALLOC_USAGE_HW_VIDEO_ENCODER;
+        str.append("HW_VID_ENC + ");
+    }
+    if (usage & GRALLOC_USAGE_EXTERNAL_DISP)
+    {
+        usage &= ~GRALLOC_USAGE_EXTERNAL_DISP;
+        str.append("EXT_DSP + ");
+    }
+    if (usage & GRALLOC_USAGE_GPU_DATA_BUFFER)
+    {
+        usage &= ~GRALLOC_USAGE_GPU_DATA_BUFFER;
+        str.append("DATABUF + ");
+    }
+    if (usage & GRALLOC_USAGE_SENSOR_DIRECT_DATA)
+    {
+        usage &= ~GRALLOC_USAGE_SENSOR_DIRECT_DATA;
+        str.append("SENSOR + ");
+    }
+    if (usage & GRALLOC_USAGE_PROTECTED)
+    {
+        usage &= ~GRALLOC_USAGE_PROTECTED;
+        str.append("PROTECTED + ");
+    }
+    if (usage & GRALLOC_USAGE_DECODER)
+    {
+        usage &= ~GRALLOC_USAGE_DECODER;
+        str.append("DECODER + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_CAMERA_WRITE)
+    {
+        usage &= ~GRALLOC_USAGE_HW_CAMERA_WRITE;
+        str.append("HW_CAM_WRITE + ");
+    }
+    if (usage & GRALLOC_USAGE_HW_CAMERA_READ)
+    {
+        usage &= ~GRALLOC_USAGE_HW_CAMERA_READ;
+        str.append("HW_CAM_READ + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_FORCE_BACKBUFFER)
+    {
+        usage &= ~MALI_GRALLOC_USAGE_FORCE_BACKBUFFER;
+        str.append("FORCE_BACKBUFFER + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_AFBC_PADDING)
+    {
+        usage &= ~MALI_GRALLOC_USAGE_AFBC_PADDING;
+        str.append("PADDED_AFBC + ");
+    }
+    if (usage & MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_SENTINEL)
+    {
+        switch (usage & MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_MASK)
+        {
+        case MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_16:
+            str.append("AFRC_16");
+            break;
+        case MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_24:
+            str.append("AFRC_24");
+            break;
+        case MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_32:
+            str.append("AFRC_32");
+            break;
+        }
+        usage &= ~MALI_GRALLOC_USAGE_AFRC_RGBA_LUMA_CODING_SIZE_MASK;
+
+        if (usage & MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_MASK)
+        {
+            switch (usage & MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_MASK)
+            {
+            case MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_16:
+                str.append("_16");
+                break;
+            case MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_24:
+                str.append("_24");
+                break;
+            case MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_32:
+                str.append("_32");
+                break;
+            }
+            usage &= ~MALI_GRALLOC_USAGE_AFRC_CHROMA_CODING_SIZE_MASK;
+        }
+        str.append(" + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_FRONTBUFFER)
+    {
+        usage &= ~MALI_GRALLOC_USAGE_FRONTBUFFER;
+        str.append("FRONTBUFFER + ");
+    }
+
+    if (usage & GRALLOC_USAGE_FRONTBUFFER)
+    {
+        usage &= ~GRALLOC_USAGE_FRONTBUFFER;
+        str.append("FRONTBUFFER + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_MASK)
+    {
+        switch (usage & MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_MASK)
+        {
+        case MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_BT601:
+            str.append("BT601");
+            break;
+        case MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_BT709:
+            str.append("BT709");
+            break;
+        case MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_BT2020:
+            str.append("BT2020");
+            break;
+        }
+        usage &= ~MALI_GRALLOC_USAGE_YUV_COLOR_SPACE_MASK;
+        str.append(" + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_RANGE_MASK)
+    {
+        switch (usage & MALI_GRALLOC_USAGE_RANGE_MASK)
+        {
+        case MALI_GRALLOC_USAGE_RANGE_NARROW:
+            str.append("NARROW");
+            break;
+        case MALI_GRALLOC_USAGE_RANGE_WIDE:
+            str.append("WIDE");
+            break;
+        }
+        usage &= ~MALI_GRALLOC_USAGE_RANGE_MASK;
+        str.append(" + ");
+    }
+
+    if (usage & MALI_GRALLOC_USAGE_CHROMA_SITING_MASK)
+    {
+        switch (usage & MALI_GRALLOC_USAGE_CHROMA_SITING_MASK)
+        {
+        case MALI_GRALLOC_USAGE_CHROMA_SITING_CENTER:
+            str.append("SITING CENTER");
+            break;
+        case MALI_GRALLOC_USAGE_CHROMA_SITING_COSITED:
+            str.append("SITING COSITED");
+            break;
+        case MALI_GRALLOC_USAGE_CHROMA_SITING_CENTER_X:
+            str.append("SITING CENTER_X");
+            break;
+        case MALI_GRALLOC_USAGE_CHROMA_SITING_CENTER_Y:
+            str.append("SITING CENTER_Y");
+            break;
+        }
+        usage &= ~MALI_GRALLOC_USAGE_CHROMA_SITING_MASK;
+        str.append(" + ");
+    }
+
+    if (usage)
+    {
+        str.append("Unknown usage: ");
+        std::ostringstream out;
+        out << std::hex << std::showbase << usage;
+        str.append(out.str());
+    }
+    else
+    {
+        if (str.size() > 3)
+        {
+            str.erase(str.size() - 3, 3);
+        }
+    }
+    return str;
 }

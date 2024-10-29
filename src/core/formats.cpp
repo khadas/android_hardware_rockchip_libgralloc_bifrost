@@ -277,9 +277,9 @@ void mali_gralloc_adjust_dimensions(const internal_format_t alloc_format, const 
 		}
 	}
 
-	MALI_GRALLOC_LOG(INFO) << __FUNCTION__ << ": alloc_format=" << alloc_format << " usage=" << std::showbase
-	                       << std::hex << usage << std::dec << " alloc_width=" << *width
-	                       << ", alloc_height=" << *height;
+	MALI_GRALLOC_LOG(INFO) << __FUNCTION__ << ": alloc_format=" << alloc_format << " usage=" << gralloc_usage_to_string(usage)
+						   << std::dec << " alloc_width=" << std::to_string(*width)
+	                       << ", alloc_height=" << std::to_string(*height);
 }
 
 /*
@@ -2000,7 +2000,7 @@ internal_format_t mali_gralloc_select_format(const buffer_descriptor_t &descript
 	}
 
 	MALI_GRALLOC_LOG(INFO) << "mali_gralloc_select_format: req_format=" << std::showbase << std::hex << req_format
-	                       << ", usage=" << usage << ", alloc_format=" << alloc_format;
+	                       << ", usage=" << gralloc_usage_to_string(usage) << ", alloc_format=" << alloc_format;
 	return alloc_format;
 #endif
 }

@@ -19,6 +19,8 @@
 
 #include <system/graphics.h>
 #include <hardware/hardware_rockchip.h>
+#include <map>
+#include <sstream>
 
 #include "log.h"
 
@@ -504,3 +506,97 @@ const mali_gralloc_ip MALI_GRALLOC_IP_CAM = 1 << 5;
  */
 typedef bool (*mali_gralloc_ip_supports_feature_ptr)(mali_gralloc_ip producers, mali_gralloc_ip consumers,
                                                      const char *feature_name);
+
+static std::string internal_format_to_string(mali_gralloc_internal_format format)
+{
+    static std::map<mali_gralloc_internal_format, std::string> int_format_to_string = {
+        /* Internal definitions for HAL formats. */
+        { MALI_GRALLOC_FORMAT_INTERNAL_UNDEFINED, "UNDEFINED" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888, "RGBA_8888" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGBX_8888, "RGBX_8888" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGB_888, "RGB_888" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGB_565, "RGB_565" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_BGRA_8888, "BGRA_8888" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGBA_1010102, "RGBA_1010102" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616, "RGBA_16161616" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010, "RGBA_10101010" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_YV12, "YV12" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Y8, "Y8" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Y16, "Y16" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_NV16, "NV16" },
+
+        /* Software formats not in the HAL definitions. */
+        { HAL_PIXEL_FORMAT_FLEX_RGB_888, "RGB_888_FLEX" },
+        { HAL_PIXEL_FORMAT_FLEX_RGBA_8888, "RGBA_8888_FLEX" },
+
+        /* Camera specific HAL formats */
+        { MALI_GRALLOC_FORMAT_INTERNAL_RAW_OPAQUE, "RAW_OPAQUE" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RAW16, "RAW16" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RAW12, "RAW12" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RAW10, "RAW10" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_BLOB, "BLOB" },
+
+        /* The internal private formats that have no HAL equivivalent are defined
+         * afterwards starting at a specific base range */
+        { MALI_GRALLOC_FORMAT_INTERNAL_NV12, "NV12" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_NV21, "NV21" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_YUV422_8BIT, "YUV422_8BIT" },
+
+        /* Extended YUV formats
+         *
+         * NOTE: P010, P210, and Y410 are only supported uncompressed.
+         */
+        { MALI_GRALLOC_FORMAT_INTERNAL_Y0L2, "Y0L2" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_P010, "P010" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_P210, "P210" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Y210, "Y210" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Y410, "Y410" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_YUV444, "YUV444" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Q410, "Q410" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_Q401, "Q401" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_NV15, "NV15" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_YU12, "YU12" },
+        /*
+         * Single-plane (I = interleaved) variants of 8/10-bit YUV formats,
+         * where previously not defined.
+         */
+        { MALI_GRALLOC_FORMAT_INTERNAL_YUV420_8BIT_I, "YUV420_8BIT_I" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_YUV420_10BIT_I, "YUV420_10BIT_I" },
+
+        /* Compatibility formats that map to different internal formats */
+        { HAL_PIXEL_FORMAT_YCrCb_420_SP, "YCRCB_420_SP" },
+        { HAL_PIXEL_FORMAT_YCbCr_420_888, "YCBCR_420_888" },
+        { HAL_PIXEL_FORMAT_YCbCr_422_SP, "YCBCR_422_SP" },
+        { HAL_PIXEL_FORMAT_YCbCr_422_I, "YCBCR_422_I" },
+        { HAL_PIXEL_FORMAT_YCbCr_422_888, "YCBCR_422_888" },
+        { HAL_PIXEL_FORMAT_YCbCr_444_888, "YCBCR_444_888" },
+        { HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED, "FMT_IMPLEMENTATION_DEFINED" },
+
+        /* Depth and stencil formats */
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16, "DEPTH_16" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24, "DEPTH_24" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8, "DEPTH_24_STENCIL_8" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8_AFBC, "DEPTH_24_STENCIL_8_AFBC" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F, "DEPTH_32F" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8, "DEPTH_32F_STENCIL_8" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8, "STENCIL_8" },
+
+        { HAL_PIXEL_FORMAT_YCBCR_P010, "YCBCR_P010" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_R8, "R8" },
+        { MALI_GRALLOC_FORMAT_INTERNAL_RG16, "RG16" },
+        { GRALLOC_PIXEL_FORMAT_R16_UINT, "R16_UINT" },
+    };
+    std::ostringstream out;
+    auto format_it = int_format_to_string.find(format);
+    if (format_it == int_format_to_string.end())
+    {
+        out << "Unknown format: " << std::hex << std::showbase << format;
+    }
+    else
+    {
+        out << format_it->second;
+    }
+
+    return out.str();
+}
+
