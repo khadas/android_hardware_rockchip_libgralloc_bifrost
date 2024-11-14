@@ -1120,7 +1120,25 @@ int mali_gralloc_derive_format_and_size(buffer_descriptor_t *descriptor)
 			format_info->id == MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8 ||
 			format_info->id == MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8)
 		{
-			ALOGE("rk-debug RK356x/RK3326/RK3588/RK3576 not support DEPTH & STENCIL format");
+			ALOGE("RK356x/RK3326/RK3588/RK3576 not support DEPTH & STENCIL format");
+			return -EINVAL;
+		}
+	}
+
+	if  (platform == RK356X || platform == RK3326 || platform == RK3576)
+	{
+		/*
+		 * On android.hardware.nativehardware.cts failed:
+		 *		AHardwareBuffer allocation succeeded, but binding it to an EGLImage failed
+		 * test:
+		 *		SingleLayer_R16UITest_Write_R16_UINT
+		 *		SingleLayer_RG16UITest_Write_R16G16_UINT
+		 */
+		if (format_info->id == MALI_GRALLOC_FORMAT_INTERNAL_RAW16 ||
+			format_info->id == MALI_GRALLOC_FORMAT_INTERNAL_R8 ||
+			format_info->id == MALI_GRALLOC_FORMAT_INTERNAL_RG16)
+		{
+			ALOGE("bifrost not suppport R8 && RAW16 format");
 			return -EINVAL;
 		}
 	}
