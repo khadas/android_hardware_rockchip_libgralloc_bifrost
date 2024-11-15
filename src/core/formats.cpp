@@ -561,11 +561,6 @@ static format_support_flags is_format_supported(const format_info_t &fmt_info,
 				f_flags = F_LIN;
 			}
 		}
-		else if (fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010 &&
-		         !ip_t::support(producers, consumers, feature_t::FORMAT_R10G10B10A10))
-		{
-			f_flags = F_NONE;
-		}
 		else if ((fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RAW16 ||
 		          fmt_info.id == MALI_GRALLOC_FORMAT_INTERNAL_RG16) &&
 		         !ip_t::support(producers, consumers, feature_t::FORMAT_RGB16))

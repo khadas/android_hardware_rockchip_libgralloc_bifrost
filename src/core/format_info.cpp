@@ -96,15 +96,6 @@ const std::vector<format_info_t> formats = {
 		.permitted_usage = add_universal_usages(STANDARD_USAGE),
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010,
-		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 10, .bpp_afbc = { 40, 0, 0 }, .bpp = { 64, 0, 0 },
-		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
-		.tile_size = 1, .has_alpha = true, .is_rgb = true, .is_yuv = false,
-		.afbc = true, .linear = true, .yuv_transform = true, .flex = false, .block_linear = false, .afrc = true,
-		/* Disable HWComposer compatability due to no support for it in surfaceflinger */
-		.permitted_usage = add_universal_usages(STANDARD_USAGE) & (~GRALLOC_USAGE_HW_COMPOSER),
-	},
-	{
 		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y8,
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 8, .bpp_afbc = { 8, 0, 0 }, .bpp = { 8, 0, 0 },
 		.hsub = 1, .vsub = 1, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
@@ -552,19 +543,6 @@ const format_ip_support_t formats_ip_support[] = {
 		.vpu_rd = F_NONE,
 		.vpu_wr = F_NONE,
 		.cam_wr =  F_LIN | F_AFBC,
-	},
-	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010,
-		.cpu_rd = F_LIN,
-		.cpu_wr = F_LIN,
-		.gpu_rd = F_LIN | F_AFBC | F_AFRC,
-		.gpu_wr = F_LIN | F_AFBC | F_AFRC,
-		.dpu_rd = F_NONE,
-		.dpu_wr = F_NONE,
-		.dpu_aeu_wr = F_NONE,
-		.vpu_rd = F_NONE,
-		.vpu_wr = F_NONE,
-		.cam_wr = F_NONE,
 	},
 	{
 		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y8,
@@ -1144,9 +1122,6 @@ static const hal_int_fmt hal_to_internal_format[] =
 	{ GRALLOC_PIXEL_FORMAT_R8, MALI_GRALLOC_FORMAT_INTERNAL_R8 },
 	{ GRALLOC_PIXEL_FORMAT_R16_UINT, MALI_GRALLOC_FORMAT_INTERNAL_RAW16 },
 	{ GRALLOC_PIXEL_FORMAT_R16G16_UINT, MALI_GRALLOC_FORMAT_INTERNAL_RG16 },
-#if PLATFORM_SDK_VERSION > 33
-	{ GRALLOC_PIXEL_FORMAT_RGBA_10101010, MALI_GRALLOC_FORMAT_INTERNAL_RGBA_10101010 },
-#endif
 };
 
 const std::vector<format_info_t> &get_all_base_formats()
