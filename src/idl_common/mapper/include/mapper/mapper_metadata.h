@@ -65,6 +65,9 @@ const static metadata_descriptor RkMetadataType_OFFSET_OF_DYNAMIC_HDR_METADATA
 	OFFSET_OF_DYNAMIC_HDR_METADATA
 };
 
+/* 直接将 hdr_metadata_buffer 扩展为 pq_metadata_buffer. */
+#define RkMetadataType_OFFSET_OF_PQ_METADATA RkMetadataType_OFFSET_OF_DYNAMIC_HDR_METADATA
+
 const static metadata_descriptor RkMetadataType_FPS
 {
 	GRALLOC_RK_METADATA_TYPE_NAME,
