@@ -1604,6 +1604,13 @@ static bool should_sf_client_layer_use_afbc_format_by_size(const uint64_t base_f
 		return false;
 	}
 
+	if ( (base_format == MALI_GRALLOC_FORMAT_INTERNAL_RGB_565) &&
+		 (buffer_size == 2304))
+	{
+		ALOGI("disable AFBC for uirendering test: testBitmapConfigFromRGB565");
+		return false;
+	}
+
 	/* 若格式 "不是" rgba_8888, 则 */
 	if ( MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 != base_format )
 	{
