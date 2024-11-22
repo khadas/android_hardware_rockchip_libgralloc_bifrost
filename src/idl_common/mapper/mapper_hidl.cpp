@@ -64,8 +64,12 @@ void is_supported(const IMapper::BufferDescriptorInfo &description, IMapper::isS
 	if (result != 0)
 	{
 		MALI_GRALLOC_LOGV("Allocation for the given description will not succeed. error: %d", result);
+		hidl_cb(Error::UNSUPPORTED, true);
 	}
-	hidl_cb(Error::NONE, result == 0);
+	else
+	{
+		hidl_cb(Error::NONE, result == 0);
+	}
 }
 
 static bool isArmMetadataType(const MetadataType &metadataType)

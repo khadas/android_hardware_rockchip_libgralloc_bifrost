@@ -1976,6 +1976,14 @@ internal_format_t mali_gralloc_select_format(const buffer_descriptor_t &descript
 /* < 若 USE_RK_SELECTING_FORMAT_MANNER 为 1, 则将使用 rk 的方式来选择 alloc_format .> */
 #if USE_RK_SELECTING_FORMAT_MANNER
 // #error
+
+	/* Reject if usage specified is outside allowed list of valid usages. */
+	if ((usage & (~VALID_USAGE)) != 0)
+	{
+		MALI_GRALLOC_LOGE("Invalid usage specified: 0x%" PRIx64, usage);
+		return internal_format_t::invalid;
+	}
+
 	return rk_gralloc_select_format(req_format, usage, buffer_size);
 #else
 	/* Reject if usage specified is outside allowed list of valid usages. */
