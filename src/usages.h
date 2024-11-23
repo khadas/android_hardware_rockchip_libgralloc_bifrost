@@ -249,7 +249,8 @@ static const uint64_t VENDOR_USAGE = GRALLOC_USAGE_PRIVATE_19 | /* 1U << 48 */
                                      GRALLOC_USAGE_PRIVATE_2 | /* 1U << 30 */
                                      GRALLOC_USAGE_PRIVATE_3 | /* 1U << 31 */
                                      GRALLOC_USAGE_PRIVATE_4 | /* 1U << 63 */
-                                     GRALLOC_USAGE_PRIVATE_5 ; /* 1U << 62 */
+                                     GRALLOC_USAGE_PRIVATE_5 | /* 1U << 62 */
+                                     GRALLOC_USAGE_PRIVATE_6 ; /* 1U << 61 */
 
 static const uint64_t VALID_USAGE = STANDARD_USAGE | VENDOR_USAGE;
 
