@@ -205,7 +205,7 @@ static void adjust_rk_video_buffer_size(buffer_descriptor_t* const bufDescriptor
 
 static void enlarge_buffer_size_for_dynamic_hdr_metadata(buffer_descriptor_t* const bufDescriptor)
 {
-	const uint32_t size_of_metadata_buf = RK_PQ_METADATA_SIZE_IN_PAGE * PAGE_SIZE; // size of pq_metadata_buffer: 16 * 4K: 64K (byte).
+	const uint32_t size_of_metadata_buf = RK_PQ_METADATA_SIZE_IN_PAGE * getpagesize(); // size of pq_metadata_buffer: 16 * 4K: 64K (byte).
 
 	ALOGI("%s: %d: to enlarge size of rk_video_buffer by size_of_metadata_buf(%u)",
 		__FUNCTION__,

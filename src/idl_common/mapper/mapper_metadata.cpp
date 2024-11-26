@@ -422,7 +422,7 @@ mapper_error get_metadata(const private_handle_t *handle, const metadata_descrip
                 }
 		case SIZE_OF_PQ_METADATA:
 		{
-			int64_t size = RK_PQ_METADATA_SIZE_IN_PAGE * PAGE_SIZE;
+			int64_t size = RK_PQ_METADATA_SIZE_IN_PAGE * getpagesize();
 
 			err = encode_fn(&size, &output);
 			break;
