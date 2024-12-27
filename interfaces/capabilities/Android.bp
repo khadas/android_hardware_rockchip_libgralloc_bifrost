@@ -19,4 +19,5 @@ xsd_config {
     name: "capabilities_type",
     srcs: ["capabilities_type.xsd"],
     package_name: "capabilities_type",
+    root_elements: ["capabilities"],
 }

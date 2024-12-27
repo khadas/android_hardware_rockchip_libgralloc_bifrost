@@ -27,6 +27,9 @@ soong_config_module_type {
 
 gralloc_rockchip_soong_gen_defaults {
     name: "arm_gralloc_allocator_version_defaults",
+    defaults: [
+        "android.hardware.graphics.common-ndk_shared",
+    ],
     soong_config_variables: {
         aidl: {
             cflags: [
@@ -35,7 +38,6 @@ gralloc_rockchip_soong_gen_defaults {
             ],
             shared_libs: [
                 "android.hardware.graphics.common@1.2",
-                "android.hardware.graphics.common-V4-ndk",
             ],
             conditions_default: {
                 cflags: [

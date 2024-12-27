@@ -17,9 +17,6 @@
 
 cc_defaults {
     name: "android_hardware_graphics_common_defaults",
-    shared_libs: [
-        "android.hardware.graphics.common-V4-ndk",
-    ],
 }
 
 cc_defaults {
