@@ -231,9 +231,12 @@ struct imported_handle : private_handle_t
 #define IMPORTED_HANDLE_NUM_INTS ((sizeof(imported_handle) - sizeof(private_handle_t)) / sizeof(int))
 static_assert(alignof(private_handle_t) == alignof(imported_handle));
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winvalid-offsetof"
 /* Check the correctness of the macros defined in gralloc/testing.h */
 static_assert(MALI_GRALLOC_HANDLE_WIDTH_OFFSET == offsetof(private_handle_t, width));
 static_assert(MALI_GRALLOC_HANDLE_HEIGHT_OFFSET == offsetof(private_handle_t, height));
+#pragma GCC diagnostic pop
 
 template <typename T>
 T *handle_cast(native_handle *x)
