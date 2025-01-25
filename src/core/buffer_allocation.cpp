@@ -609,6 +609,11 @@ static void update_yv12_stride(int8_t plane, uint32_t luma_stride, uint32_t stri
 	}
 }
 
+static bool is_usage_from_hdmirx(const uint64_t usage)
+{
+	return (0 != ( usage & (RK_GRALLOC_USAGE_WITHIN_4G | RK_GRALLOC_USAGE_PHY_CONTIG_BUFFER) ) );
+}
+
 /*
  * Calculate allocation size.
  *
@@ -825,9 +830,40 @@ static void calc_allocation_size(const int width,
 				{
 					if ( 2 == format.npln )
 					{
+						if ( MALI_GRALLOC_FORMAT_INTERNAL_NV24 == format.id
+							&& is_usage_from_hdmirx(usage) )
+						{
+							switch ( usage_flag_for_stride_alignment )
+							{
+							case RK_GRALLOC_USAGE_STRIDE_ALIGN_16:
+								byte_stride = GRALLOC_ALIGN(byte_stride, 16);
+								break;
+							case RK_GRALLOC_USAGE_STRIDE_ALIGN_64:
+								byte_stride = GRALLOC_ALIGN(byte_stride, 64);
+								break;
+							case RK_GRALLOC_USAGE_STRIDE_ALIGN_128:
+								byte_stride = GRALLOC_ALIGN(byte_stride, 128);
+								break;
+							case RK_GRALLOC_USAGE_STRIDE_ALIGN_256_ODD_TIMES:
+								byte_stride = ( (byte_stride + 255) & (~255) ) | (256);
+								break;
+							case RK_GRALLOC_USAGE_STRIDE_ALIGN_128_ODD_TIMES_PLUS_64:
+								byte_stride = RT_ALIGN_ODD(byte_stride, 128) + 64;
+								break;
+							default:
+								MY_E("unexpected 'usage_flag_for_stride_alignment': 0x%" PRIx64,
+								  usage_flag_for_stride_alignment);
+								break;
+							}
+
+							plane_info[plane].byte_stride = byte_stride;
+						}
+						else
+						{
 						plane_info[plane].byte_stride = 
 							plane_info[0].byte_stride / format.hsub * 2;
 							// "* 2": 因为 UV 分量在一个 plane 中.
+						}
 					}
 					else if ( 3 == format.npln )
 					{
