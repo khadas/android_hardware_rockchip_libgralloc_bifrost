@@ -1803,7 +1803,11 @@ static internal_format_t rk_gralloc_select_format(const mali_gralloc_android_for
 				{
 				case RK3326:
 					I("to allocate AFBC buffer for fb_target_layer on rk3326.");
-					internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+					if ( internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGB_888 &&
+						 internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 )
+					{
+						internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+					}
 					modifier = MALI_GRALLOC_INTFMT_AFBC_BASIC;
 					break;
 
@@ -1812,13 +1816,21 @@ static internal_format_t rk_gralloc_select_format(const mali_gralloc_android_for
 					if ( 0 == (usage & MALI_GRALLOC_USAGE_NO_AFBC) )
 					{
 						D("to allocate AFBC buffer for fb_target_layer on rk356x.");
-						internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						if ( internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGB_888 &&
+							 internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 )
+						{
+							internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						}
 						modifier = MALI_GRALLOC_INTFMT_AFBC_BASIC;
 					}
 					else
 					{
 						D("to allocate non AFBC buffer for fb_target_layer on rk356x.");
-						internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						if ( internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGB_888 &&
+							 internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 )
+						{
+							internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						}
 					}
 					break;
 
@@ -1826,7 +1838,11 @@ static internal_format_t rk_gralloc_select_format(const mali_gralloc_android_for
 					if ( 0 == (usage & MALI_GRALLOC_USAGE_NO_AFBC) )
 					{
 						D("3576: to allocate AFBC buffer for fb_target_layer.");
-						internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						if ( internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGB_888 &&
+							 internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 )
+						{
+							internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						}
 						modifier = MALI_GRALLOC_INTFMT_AFBC_WIDEBLK
 								| MALI_GRALLOC_INTFMT_AFBC_SPARSE
 								| MALI_GRALLOC_INTFMT_AFBC_SPLITBLK
@@ -1835,7 +1851,11 @@ static internal_format_t rk_gralloc_select_format(const mali_gralloc_android_for
 					else
 					{
 						D("to allocate non AFBC buffer for fb_target_layer on rk3576.");
-						internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						if ( internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGB_888 &&
+							 internal_format != MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888 )
+						{
+							internal_format = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888;
+						}
 					}
 					break;
 
