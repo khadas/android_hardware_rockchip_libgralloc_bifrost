@@ -263,6 +263,7 @@ int mali_gralloc_lock(imported_handle *hnd, uint64_t usage, int l, int t, int w,
 	else
 	{
 		MALI_GRALLOC_LOG(WARNING) << "No READ or WRITE bits in 'usage', lock() might return NULL as virtual addr of the buffer";
+		return -EINVAL;
 	}
 
 	return 0;
